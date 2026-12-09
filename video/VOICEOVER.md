@@ -5,10 +5,12 @@ Each scene in the video stretches or shrinks to fit your recording, so read at a
 
 ## Using ElevenLabs
 
-**Option A: with emotion tags ([excited], [whispers], [chuckles] …), model Eleven v3.**
-v3 ignores pause tags, so a one-take recording can't be split reliably. Generate one scene at a time instead:
-open **`elevenlabs-v3/scenes.txt`**, paste the text under each heading, generate, and save the download under that
-heading's name (`s01.mp3` … `s11.mp3`) in `public/voiceover/`. Use the same voice and settings for all 11.
+**Option A: with emotion tags ([excited], [whispers], [chuckles] …), model Eleven v4 (or v3).**
+1. Paste the whole of **`elevenlabs-v4-one-paste.txt`**. There are no headings to read out; scenes are separated by
+   `[long pause] [long pause]`, and pauses inside a scene are only "…", so the scene breaks are the longest silences.
+2. Download the MP3, then run `node record/voiceover.mjs split ~/Downloads/<your-file>.mp3`. If the breaks don't stand
+   out clearly from other pauses it refuses rather than cutting mid-sentence: regenerate, or make that scene alone.
+3. To redo a single scene, use **`elevenlabs-redo-one-scene.txt`** (copy only the text under the heading).
 
 **Option B: one paste, no emotion tags, model Eleven Multilingual v2 (or Flash/Turbo).**
 1. Paste the whole of **`VOICEOVER-elevenlabs.txt`**. It has a `<break time="3.0s" />` pause between scenes.
@@ -17,7 +19,7 @@ heading's name (`s01.mp3` … `s11.mp3`) in `public/voiceover/`. Use the same vo
    pauses aren't there).
 
 If you change any scene text below, run `node record/voiceover.mjs script` so the Option B file matches, and edit
-`elevenlabs-v3/scenes.txt` by hand.
+`elevenlabs-v4-one-paste.txt` and `elevenlabs-redo-one-scene.txt` by hand.
 
 ## Recording yourself
 

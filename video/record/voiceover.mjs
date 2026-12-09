@@ -49,24 +49,24 @@ function split(inputs) {
   }
   const duration = probe(input);
 
-  // Every pause of 1.2 seconds or more is a candidate scene break.
-  const log = execFileSync('sh', ['-c', 'ffmpeg -hide_banner -i "$1" -af silencedetect=noise=-38dB:d=1.2 -f null - 2>&1', 'sh', input], { encoding: 'utf8' });
+  // Every pause of 0.3 seconds or more is a candidate scene break.
+  const log = execFileSync('sh', ['-c', 'ffmpeg -hide_banner -i "$1" -af silencedetect=noise=-38dB:d=0.3 -f null - 2>&1', 'sh', input], { encoding: 'utf8' });
   const starts = [...log.matchAll(/silence_start: ([\d.]+)/g)].map((m) => Number(m[1]));
   const gaps = [...log.matchAll(/silence_end: ([\d.]+) \| silence_duration: ([\d.]+)/g)]
     .map((m, i) => ({ start: starts[i], end: Number(m[1]), dur: Number(m[2]) }))
     .filter((g) => g.start > 0.3 && g.end < duration - 0.3);
 
-  // A recording made from VOICEOVER-elevenlabs.txt has a 3-second pause at every scene break, far longer than any
-  // pause inside a scene, so the breaks are simply the 10 longest pauses. Without those (e.g. ElevenLabs v3, which
-  // ignores break tags) there is no reliable way to tell a scene break from a dramatic pause: stop and say so.
+  // The scene breaks are the 10 longest pauses: 3 seconds in a Multilingual v2 recording of VOICEOVER-elevenlabs.txt,
+  // a double [long pause] in a v4 recording of elevenlabs-v4-one-paste.txt (whose pauses inside scenes are only "…").
+  // Only trust them if they stand clearly apart from every other pause; otherwise stop rather than cut mid-sentence.
   const size = list.map((s) => s.text.length);
   const total = size.reduce((a, b) => a + b, 0);
   const longest = [...gaps].sort((a, b) => b.dur - a.dur);
   const need = list.length - 1;
-  if (longest.length < need || longest[need - 1].dur < 1.8) {
-    throw new Error(`Found ${longest.filter((g) => g.dur >= 1.8).length} long pauses but need ${need}. This recording has no clear pause `
-      + 'between every scene (ElevenLabs v3 ignores the pause tags). Use Multilingual v2 with VOICEOVER-elevenlabs.txt, or generate '
-      + 'one file per scene from elevenlabs-v3/scenes.txt.');
+  const weakest = longest[need - 1]?.dur ?? 0, next = longest[need]?.dur ?? 0;
+  if (longest.length < need || weakest < 0.7 || weakest < next * 1.25) {
+    throw new Error(`The ${need} scene breaks don't stand out from the other pauses (shortest break ${weakest.toFixed(2)}s, `
+      + `longest other pause ${next.toFixed(2)}s), so I can't split this safely. Regenerate it, or generate one file per scene.`);
   }
   const breaks = longest.slice(0, need).sort((a, b) => a.start - b.start);
 
@@ -79,7 +79,7 @@ function split(inputs) {
     const to = i < breaks.length ? Math.min(breaks[i].end, breaks[i].start + 0.5) : duration;
     ff(['-i', input, '-ss', from.toFixed(3), '-to', to.toFixed(3), '-ac', '1', '-c:a', 'libmp3lame', '-q:a', '2', path.join(outDir, `${s.name}.mp3`)]);
     const expected = (size[i] / total) * duration, ratio = (to - from) / expected;
-    if (ratio < 0.6 || ratio > 1.6) warn.push(s.name);
+    if ((ratio < 0.5 || ratio > 2) && Math.abs(to - from - expected) > 3) warn.push(s.name);
     console.log(`${s.name}.mp3  ${(to - from).toFixed(1)}s (expected about ${expected.toFixed(1)}s)  "${s.text.slice(0, 45)}…"`);
   }
   console.log(`\nDone: ${list.length} files in ${outDir}.`);

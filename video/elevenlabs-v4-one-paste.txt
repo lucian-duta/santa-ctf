@@ -1,0 +1,41 @@
+[dramatic tone] It's the twenty-third of December, and Santa's about to take off... [mischievously] But this year... someone's been busy.
+
+[long pause] [long pause]
+
+[serious] For weeks, a group called the Krampus Collective has been probing every North Pole system: the workshop network, Santa's inbox, the sleigh servers... At every stop on tonight's route, something is wrong. [confident] You're Santa's security crew. Your job? Find it... and fix it.
+
+[long pause] [long pause]
+
+[upbeat] One computer per team. Open the game, type your team name, and click Take off... The clock starts straight away, and it keeps running, [playfully] so make every minute count.
+
+[long pause] [long pause]
+
+[explaining] Each stop shows you something from Santa's world: an email, a router, a log. Click the problem. Get it first time for a hundred points. [chuckles] Every wrong click costs you: seventy, then fifty, and after three misses, we show you, for thirty... Then pick the fix, for up to a hundred more. Every stop ends with a short card on why it matters, and which Security Plus objective it covers.
+
+[long pause] [long pause]
+
+[warmly] Stuck? A hint costs a quarter of that stop's points... Or skip it... [sighs] but a skip scores nothing, and you can't come back to it.
+
+[long pause] [long pause]
+
+The route has three legs, and it gets harder as you go. Leg one is a warm-up. In leg two, each stop hides two problems. In leg three... three. [mischievously] And nobody tells you where to look... You don't have to go in order: click any marker at the top to fly there, and come back later. Your progress is saved.
+
+[long pause] [long pause]
+
+Here's leg two. The attacker got into the sleigh server, and you've got two hundred lines of logs. [whispers] Use the filter. [normal voice] Type the attacker's address... and the break-in jumps out.
+
+[long pause] [long pause]
+
+Leg three gets technical. Here, you build a firewall: choose the rules, put them in the right order, and test them before you commit. [serious] Careful: the first matching rule wins.
+
+[long pause] [long pause]
+
+[excited] Between the legs are four mini-games! Firewall rush: allow or block every packet before it hits the wall. DDoS defence: read the traffic, and place the right protection before each wave. Network zones: put every device in the right segment. [dramatic tone] And the finale: a ransomware attack, where every decision counts... Each one opens with its rules, so take the time to read them. [playfully] Not happy with your score? Try again. Only your best attempt counts.
+
+[long pause] [long pause]
+
+There are five thousand, eight hundred and fifty points on the route. Highest score wins; on a tie, the fastest team... When time's called, click Finish now, copy your score code, and send it to your instructor.
+
+[long pause] [long pause]
+
+[excited] Spot it. Fix it. Save Christmas! [warmly] Good luck, crew.

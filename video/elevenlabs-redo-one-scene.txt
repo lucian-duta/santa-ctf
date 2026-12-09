@@ -1,6 +1,6 @@
-ElevenLabs v3 voice-over (with audio tags). v3 ignores pause tags, so generate ONE scene at a time:
-paste the text under each heading, generate, download, and save it as that name in video/public/voiceover/.
-Keep the same voice and settings for all 11. The tags in [brackets] set the tone; they are not read aloud.
+Only for redoing ONE scene: copy just the text under its heading (never the heading itself, or it gets read out),
+generate it, and save it under that heading's name in video/public/voiceover/. For the full recording use
+elevenlabs-v4-one-paste.txt.
 
 ===== s01.mp3 =====
 [dramatic tone] It's the twenty-third of December, and Santa's about to take off. [pause] [mischievously] But this year... someone's been busy.
