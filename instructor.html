@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Santa's Security Flight · Instructor</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%230b1e33'/%3E%3Cpath d='M8 20h16l-3 4H10z' fill='%23d6303a'/%3E%3Ccircle cx='23' cy='9' r='3' fill='%23ffc65c'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body class="instructor">
+<div id="sky"></div>
+
+<nav class="itabs" aria-label="Instructor sections">
+  <button data-tab="brief" aria-selected="true">Briefing</button>
+  <button data-tab="projector" aria-selected="false">Game address</button>
+  <button data-tab="board" aria-selected="false">Leaderboard and answers</button>
+</nav>
+
+<!-- ================= Briefing ================= -->
+<section class="ipanel" id="tab-brief">
+  <div class="slides" id="slides">
+    <article class="slide slide-title">
+      <h1>Santa's Security Flight</h1>
+      <p class="lede">North Pole Security Operations Centre</p>
+      <p class="meta" id="briefDate"></p>
+    </article>
+
+    <article class="slide">
+      <h2>It's 23 December.</h2>
+      <p>For weeks the <b>Krampus Collective</b> has been quietly probing every North Pole system: the workshop network, Santa's inbox, the sleigh servers and the Naughty-or-Nice database.</p>
+      <p>Santa flies tonight. Every stop on his route has a security problem waiting for him.</p>
+      <p class="big">You are his security crew.</p>
+    </article>
+
+    <article class="slide">
+      <h2>How to play</h2>
+      <ol class="steps">
+        <li>One computer per team. Open the game address on the screen.</li>
+        <li>Type your team name and click <b>Take off</b>. Your clock starts.</li>
+        <li>At each stop, <b>click the problem</b> in the picture.</li>
+        <li><b>Pick the fix</b>, then read why it matters and fly on.</li>
+      </ol>
+    </article>
+
+    <article class="slide">
+      <h2>Scoring</h2>
+      <table class="points">
+        <tr><td>Spot it first time</td><td>100</td></tr>
+        <tr><td>After one wrong click</td><td>70</td></tr>
+        <tr><td>After two wrong clicks</td><td>50</td></tr>
+        <tr><td>Three wrong clicks: it's shown to you</td><td>30</td></tr>
+        <tr><td>Right fix (one try)</td><td>+50</td></tr>
+      </table>
+      <p>16 stops, 2,400 points to win. Equal scores go to the faster team. <b>Finish now</b> gives you your score code at any time.</p>
+    </article>
+
+    <article class="slide">
+      <h2>What you'll meet</h2>
+      <p>Every stop maps to the CompTIA Security+ (SY0-701) exam objectives.</p>
+      <ul class="domains" id="domainList"></ul>
+    </article>
+
+    <article class="slide slide-practice" data-practice>
+      <h2>Practice run, together</h2>
+      <div id="practiceStage" class="practice-stage"></div>
+    </article>
+
+    <article class="slide">
+      <h2>Rules of engagement</h2>
+      <ul class="rules">
+        <li>Work as a team, on one computer.</li>
+        <li>Don't interfere with other teams.</li>
+        <li>Digging through the page source for answers counts as cheating, even though it's a good security lesson.</li>
+        <li>When time is called, click <b>Finish now</b> and send your score code to the instructor.</li>
+      </ul>
+    </article>
+
+    <article class="slide slide-go">
+      <h2>Go</h2>
+      <p class="url game-url"></p>
+      <p class="big">The clock starts when you click Take off.</p>
+    </article>
+  </div>
+  <div class="slide-ctrl">
+    <button class="linkish" id="prevSlide" type="button">Back</button>
+    <span id="slideCount"></span>
+    <button class="linkish" id="nextSlide" type="button">Next</button>
+    <button class="linkish" id="fullscreen" type="button">Full screen</button>
+  </div>
+</section>
+
+<!-- ================= Projector ================= -->
+<section class="ipanel" id="tab-projector" hidden>
+  <div class="projector">
+    <h1>Santa's Security Flight</h1>
+    <p>One computer per team. Open:</p>
+    <p class="url game-url"></p>
+  </div>
+</section>
+
+<!-- ================= Leaderboard ================= -->
+<section class="ipanel" id="tab-board" hidden>
+  <div class="paper">
+    <h2>Leaderboard</h2>
+    <p>Paste every score code the teams sent you. Chat messages are fine: the codes are picked out automatically.</p>
+    <textarea id="codes" rows="6" spellcheck="false" aria-label="Score codes"></textarea>
+    <p><button class="btn" id="rank" type="button">Rank teams</button></p>
+    <div id="board"></div>
+    <div id="rejected" class="rejected"></div>
+
+    <details class="key">
+      <summary>Answer key</summary>
+      <table class="lb">
+        <thead><tr><th>Stop</th><th>Scene</th><th>Security+</th><th>Answer</th></tr></thead>
+        <tbody id="answerKey"></tbody>
+      </table>
+    </details>
+  </div>
+</section>
+
+<script type="module" src="js/instructor.js"></script>
+</body>
+</html>
