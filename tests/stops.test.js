@@ -35,3 +35,10 @@ for (const s of [...Object.values(STOPS), PRACTICE]) {
 }
 
 test('fix answers vary', () => assert.ok(new Set(Object.values(STOPS).map((s) => s.fix.answer)).size >= 3));
+
+test('s15 hashes are valid SHA-256 strings that differ in exactly 2 characters', () => {
+  const [pub, dl] = [...STOPS.s15.art.matchAll(/class="sc-mono sc-hash">([^<]+)</g)].map((m) => m[1]);
+  assert.match(pub, /^[0-9a-f]{64}$/);
+  assert.match(dl, /^[0-9a-f]{64}$/);
+  assert.equal([...pub].filter((c, i) => c !== dl[i]).length, 2);
+});
