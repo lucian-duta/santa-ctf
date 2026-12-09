@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { watchErrors, startAt, hud, waitForStop, saved, playFirewall, ddPlace, ddWave } from './helpers.js';
+import { watchErrors, startAt, hud, waitForStop, saved, playFirewall, ddPlace, ddWave, zonesPart1, zonesPart2 } from './helpers.js';
 
 test.describe('Firewall rush', () => {
   test('perfect play scores 300 and flies on', async ({ page }) => {
@@ -85,5 +85,41 @@ test.describe('DDoS defence', () => {
     await page.clock.runFor(2000);
     await expect(page.locator('.mg-end .mg-note')).toContainText('reloaded');
     await expect(page.locator('.mg-end .mg-score b')).toHaveText('100');
+  });
+});
+
+test.describe('Network zones', () => {
+  test('perfect placement and connections score 400', async ({ page }) => {
+    const errors = watchErrors(page);
+    await startAt(page, 17);
+    await page.locator('.mg-intro .mg-start').click();
+    await zonesPart1(page);
+    await expect(page.locator('.zn-score')).toHaveText('250');
+    await zonesPart2(page);
+    await expect(page.locator('.mg-end .mg-score b')).toHaveText('400');
+    await page.locator('.mg-next').click();
+    await expect(page.locator('.mg-intro h2')).toHaveText(/Incident|Coming soon/, { timeout: 15_000 }).catch(() => {});
+    expect(await hud(page)).toBe(400);
+    expect(errors).toEqual([]);
+  });
+
+  test('a wrong zone is flagged, can be moved, and a refresh keeps part 1', async ({ page }) => {
+    await startAt(page, 17);
+    await page.locator('.mg-intro .mg-start').click();
+    const { ZONES } = await import('../../js/games/zones-run.js');
+    for (const d of ZONES.devices) {
+      await page.locator(`.zn-tray .zn-dev[data-dev="${d.id}"]`).click();
+      await page.locator(`.zn-zone[data-zone="${d.id === 'printer' ? 'guest' : d.zone}"]`).click();
+    }
+    await page.locator('.zn-check').click();
+    await expect(page.locator('.zn-dev.flagged')).toHaveCount(1);
+    await expect(page.locator('.zn-score')).toHaveText('225');
+    await page.locator('.zn-dev[data-dev="printer"]').click();
+    await page.locator('.zn-zone[data-zone="staff"]').click();
+    await page.locator('.zn-check').click();
+    await expect(page.locator('.zn-score')).toHaveText('235');
+    await page.reload();
+    await expect(page.locator('.mg-end .mg-note')).toContainText('reloaded');
+    await expect(page.locator('.mg-end .mg-score b')).toHaveText('235');
   });
 });

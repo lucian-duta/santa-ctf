@@ -13,11 +13,12 @@ export function pickPlace(root, { sources, targets, onPlace }) {
   root.addEventListener('click', (e) => {
     if (drag?.moved) return;
     const src = e.target.closest(sources), tgt = e.target.closest(targets);
+    // Holding an item: a click anywhere in a target drops it there, even on an item already placed in that target.
+    if (tgt && picked && root.contains(tgt) && src !== picked) { const p = picked; clear(); onPlace(p, tgt); return; }
     if (src && root.contains(src) && !src.disabled && src.getAttribute('aria-disabled') !== 'true') {
       if (picked === src) clear(); else pick(src);
       return;
     }
-    if (tgt && picked && root.contains(tgt)) { const p = picked; clear(); onPlace(p, tgt); return; }
     if (!e.target.closest('button')) clear();
   });
   root.addEventListener('keydown', (e) => { if (e.key === 'Escape') clear(); });

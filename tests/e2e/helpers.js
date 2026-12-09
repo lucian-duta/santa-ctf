@@ -105,3 +105,18 @@ export async function ddWave(page) {
   await page.locator('.dd-go').click();
   await page.clock.runFor(26_000);
 }
+
+// Network zones: part 1 by clicking (the first device is dragged, to cover drag), then part 2.
+export async function zonesPart1(page) {
+  const { ZONES } = await import('../../js/games/zones-run.js');
+  for (const [i, d] of ZONES.devices.entries()) {
+    const dev = page.locator(`.zn-tray .zn-dev[data-dev="${d.id}"]`), zone = page.locator(`.zn-zone[data-zone="${d.zone}"]`);
+    if (i === 0) await dev.dragTo(zone); else { await dev.click(); await zone.click(); }
+  }
+  await page.locator('.zn-check').click();
+}
+export async function zonesPart2(page) {
+  const { ZONES } = await import('../../js/games/zones-run.js');
+  for (const f of ZONES.flows) await page.locator(`[data-flow="${f.id}"][data-v="${f.allow ? 1 : 0}"]`).click();
+  await page.locator('.zn-check').click();
+}
