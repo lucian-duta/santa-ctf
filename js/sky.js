@@ -61,7 +61,7 @@ export const SLEIGH_SVG = `<svg viewBox="0 0 440 170" aria-hidden="true">
 </svg>`;
 
 // Deterministic rooftops so the two tiles of the scrolling layer join seamlessly.
-function townSvg() {
+export function townSvg() {
   let seed = 7;
   const rnd = () => ((seed = (seed * 9301 + 49297) % 233280) / 233280);
   let x = 0, parts = '';
@@ -76,7 +76,7 @@ function townSvg() {
   return `<svg viewBox="0 0 1200 260" preserveAspectRatio="none" aria-hidden="true"><rect y="240" width="1200" height="20" fill="#e9f0f6"/>${parts}</svg>`;
 }
 
-const HILLS_SVG = `<svg viewBox="0 0 1200 300" preserveAspectRatio="none" aria-hidden="true">
+export const HILLS_SVG = `<svg viewBox="0 0 1200 300" preserveAspectRatio="none" aria-hidden="true">
   <path d="M0 300 V170 C 150 90, 260 120, 380 150 S 620 60, 760 120 S 1040 150, 1200 170 V300Z" fill="#1d4866"/>
   <path d="M0 300 V230 C 200 170, 330 210, 520 200 S 860 160, 1000 210 S 1150 230, 1200 230 V300Z" fill="#23567a" opacity=".9"/>
 </svg>`;
