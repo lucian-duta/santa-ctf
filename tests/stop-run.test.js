@@ -68,13 +68,6 @@ test('clicks while a gate is open are ignored', () => {
   assert.equal(r.click('decoy', 'q').event, 'ignored');
 });
 
-test('found problem hotspots are inert', () => {
-  const r = createStopRun(STOP);
-  r.click('a');
-  assert.equal(r.click('a').event, 'ignored');
-  assert.equal(r.wrongCount(), 0);
-});
-
 test('hints in order, then null; each takes 25%', () => {
   const r = createStopRun(STOP);
   assert.deepEqual(r.useHint(), { text: 'h1', index: 0 });
@@ -177,9 +170,22 @@ test('a wrong gate option counts once, even after a reload', () => {
 
 test('a wrong click says how much it cost and what the next find is worth', () => {
   const r = createStopRun(STOP);
-  assert.deepEqual(r.click('decoy', 'x'), { event: 'wrong', lost: 30, worth: 70 });
-  assert.deepEqual(r.click('decoy', 'y'), { event: 'wrong', lost: 20, worth: 50 });
+  assert.deepEqual(r.click('decoy', 'x'), { event: 'wrong', lost: 30, worth: 70, revealIn: 2 });
+  assert.deepEqual(r.click('decoy', 'y'), { event: 'wrong', lost: 20, worth: 50, revealIn: 1 });
   r.click('a');
   r.click('b');
-  assert.deepEqual(r.answerGate(0), { event: 'wrong', lost: 30, worth: 70 });
+  assert.deepEqual(r.answerGate(0), { event: 'wrong', lost: 30, worth: 70, revealIn: 2 });
+});
+
+test('clicking a problem that is already found says so and costs nothing', () => {
+  const r = createStopRun(STOP);
+  r.click('a');
+  assert.deepEqual(r.click('a'), { event: 'already', problem: 'a' });
+  assert.equal(r.wrongCount(), 0);
+});
+
+test('with a late reveal, misses past the 30-point floor cost 0', () => {
+  const r = createStopRun({ ...STOP, revealAfter: 6 });
+  for (const k of ['1', '2', '3']) r.click('decoy', k);
+  assert.deepEqual(r.click('decoy', '4'), { event: 'wrong', lost: 0, worth: 30, revealIn: 2 });
 });

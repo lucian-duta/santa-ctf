@@ -66,3 +66,15 @@ test('s07: every header line naming the look-alike domain counts as evidence', a
   await expect(page.locator('.stop-count')).toHaveText('Found 1 of 2');
   expect(await hud(page)).toBe(100);
 });
+
+test('a single click on a word that is still selected from a double-click counts as a click', async ({ page }) => {
+  await startAt(page, 8);
+  await waitForStop(page, 's08');
+  const line = page.locator('.sc-line[data-key="L3"]');
+  await line.dblclick({ position: { x: 300, y: 8 } });
+  await expect(page.locator('.stop-status')).toHaveText(/Double-clicking selects text/);
+  expect(await page.evaluate(() => String(getSelection()).length)).toBeGreaterThan(0);
+  await page.waitForTimeout(600);
+  await line.click({ position: { x: 300, y: 8 } });
+  await expect(page.locator('.stop-status')).toHaveText(/Not that one/);
+});

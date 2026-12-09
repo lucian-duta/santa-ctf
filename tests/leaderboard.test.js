@@ -16,9 +16,24 @@ test('extract line-wrapped code', () =>
 
 test('extract ignores repeats', () => assert.deepEqual(extractCodes(`${A} ${A}`), [A]));
 
-test('dedupe keeps best per team, sorts by score then time', () => {
+test('different runs under the same name are all listed and flagged, never silently merged', () => {
   const { ranked } = rankCodes([A, A2, B]);
-  assert.deepEqual(ranked.map((r) => [r.rank, r.t, r.p]), [[1, 'Reindeer', 1200], [2, ' elves ', 1200]]);
+  assert.deepEqual(ranked.map((r) => [r.rank, r.t, r.p, r.sameName]), [[1, 'Reindeer', 1200, false], [2, ' elves ', 1200, true], [3, 'Elves', 900, true]]);
+});
+
+test('the same run sent twice (same name and start) counts once, best kept', () => {
+  const first = encodeScore({ t: 'Elves', p: 500, n: 6, s: 6, f: 1, e: 1000, d: 2_000_000, h: 0, k: 0 });
+  const later = encodeScore({ t: 'Elves', p: 900, n: 9, s: 9, f: 1, e: 1500, d: 2_500_000, h: 0, k: 0 });
+  const { ranked } = rankCodes([first, later]);
+  assert.deepEqual(ranked.map((r) => [r.p, r.sameName]), [[900, false]]);
+});
+
+test('scores the game cannot produce are not counted', () => {
+  const bad = [{ p: 99999 }, { p: -50 }, { p: 1234.5 }, { n: 25 }, { s: 20, n: 16 }, { e: -3 }]
+    .map((x) => encodeScore({ t: 'Forged', p: 100, n: 16, s: 12, f: 8, e: 1800, d: 9, h: 0, k: 0, ...x }));
+  const r = rankCodes(bad);
+  assert.equal(r.ranked.length, 0);
+  assert.ok(r.rejected.every((x) => x.reason === 'impossible'));
 });
 
 test('exact tie shares rank', () => assert.deepEqual(rankCodes([B, C]).ranked.map((r) => r.rank), [1, 1]));

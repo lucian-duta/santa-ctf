@@ -58,9 +58,9 @@ test('list edits: max 3, replace, remove, move, no duplicates', () => {
   assert.equal(r.add('E'), false);
   r.add('C', 1);
   assert.deepEqual(r.list(), ['A', 'C', 'D']);
-  r.add('D', 0);                       // D moves from slot 3 and replaces A in slot 1
-  assert.deepEqual(r.list(), ['D', 'C']);
-  r.remove(0);
+  r.add('D', 0);                       // D moves from slot 3 to slot 1: the others shift down, nothing is lost
+  assert.deepEqual(r.list(), ['D', 'A', 'C']);
+  r.remove(0); r.remove(0);
   assert.deepEqual(r.list(), ['C']);
   r.add('A');
   r.move(0, 1);
@@ -84,4 +84,13 @@ test('snapshot restores list, tests used and hints', () => {
   assert.deepEqual(r2.list(), ['B', 'A']);
   assert.equal(r2.testsLeft(), 2);
   assert.equal(r2.hintsUsed(), 1);
+});
+
+test('dropping on a filled slot inserts there while there is room, and replaces only when the list is full', () => {
+  const r = createRulesRun(S14);
+  r.add('B'); r.add('C');
+  assert.ok(r.add('A', 0));
+  assert.deepEqual(r.list(), ['A', 'B', 'C']);   // inserted above, nothing went back to the tray
+  assert.ok(r.add('D', 1));
+  assert.deepEqual(r.list(), ['A', 'D', 'C']);   // full: D replaces B
 });

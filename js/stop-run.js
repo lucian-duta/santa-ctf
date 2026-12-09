@@ -27,7 +27,7 @@ export function createStopRun(stop, snapshot = null) {
   function wrong(gateId = null) {
     s.wrongSince++;
     if (s.wrongSince >= revealAfter) return find(gateId ?? unfound()[0], REVEAL_POINTS, true);
-    return { event: 'wrong', lost: findPoints(s.wrongSince - 1) - findPoints(s.wrongSince), worth: findPoints(s.wrongSince) };
+    return { event: 'wrong', lost: findPoints(s.wrongSince - 1) - findPoints(s.wrongSince), worth: findPoints(s.wrongSince), revealIn: revealAfter - s.wrongSince };
   }
 
   const run = {
@@ -43,7 +43,8 @@ export function createStopRun(stop, snapshot = null) {
         return wrong();
       }
       const p = problem(hotId);
-      if (!p || hotId in s.found) return { event: 'ignored' };
+      if (!p) return { event: 'ignored' };
+      if (hotId in s.found) return { event: 'already', problem: hotId };   // e.g. the second row of the same problem
       if (p.gate) { s.phase = 'gate'; s.gate = hotId; return { event: 'gate', problem: hotId }; }
       return find(hotId, findPoints(s.wrongSince));
     },

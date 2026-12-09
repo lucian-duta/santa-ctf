@@ -29,7 +29,12 @@ export function createRulesRun(stop, snapshot = null) {
     add(card, pos = null) {
       if (!editable() || !stop.cards[card]) return false;
       const without = s.list.filter((c) => c !== card);
-      if (pos !== null && pos < without.length) { without[pos] = card; s.list = without; return true; }
+      // Dropped on a filled slot: insert there (the others shift down) while there's room; replace only when full.
+      if (pos !== null && pos < without.length) {
+        if (without.length < MAX_RULES) without.splice(pos, 0, card); else without[pos] = card;
+        s.list = without;
+        return true;
+      }
       if (without.length >= MAX_RULES) return false;
       s.list = [...without, card];
       return true;
@@ -42,6 +47,7 @@ export function createRulesRun(stop, snapshot = null) {
     },
 
     testsLeft: () => MAX_TESTS - s.tests,
+    testsUsed: () => s.tests,
     test() {
       if (!editable() || s.tests >= MAX_TESTS) return null;
       const cost = s.tests === 0 ? 0 : TEST_COST;

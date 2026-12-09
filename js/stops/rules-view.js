@@ -38,7 +38,8 @@ export function renderRules(container, stop, opts = {}) {
     </article>`;
 
   const $ = (s) => container.querySelector(s);
-  const changed = () => { draw(); onEvent?.(run); };
+  let picker = null;
+  const changed = () => { picker?.clear(); draw(); onEvent?.(run); };
 
   function draw() {
     const list = run.list(), open = run.phase === 'build';
@@ -48,9 +49,9 @@ export function renderRules(container, stop, opts = {}) {
     }).join('');
     $('.rb-slots').innerHTML = [0, 1, 2].map((i) => {
       const id = list[i];
-      if (!id) return `<li class="rb-slot empty" data-slot="${i}"><span>Rule ${i + 1}: drop a card here</span></li>`;
+      if (!id) return `<li class="rb-slot empty" data-slot="${i}"${open ? ' tabindex="0"' : ''}><span>${open ? `Rule ${i + 1}: drop a card here` : `Rule ${i + 1}: (empty)`}</span></li>`;
       const c = stop.cards[id];
-      return `<li class="rb-slot ${c.action}" data-slot="${i}"><span>${icon(c.action)} ${esc(c.label)}</span>
+      return `<li class="rb-slot ${c.action}" data-slot="${i}"${open ? ' tabindex="0"' : ''}><span>${icon(c.action)} ${esc(c.label)}</span>
         ${open ? `<span class="rb-tools"><button type="button" class="btn-small" data-up="${i}" aria-label="Move up"${i === 0 ? ' disabled' : ''}>↑</button><button type="button" class="btn-small" data-down="${i}" aria-label="Move down"${i === list.length - 1 ? ' disabled' : ''}>↓</button><button type="button" class="btn-small" data-rm="${i}" aria-label="Remove">✕</button></span>` : ''}</li>`;
     }).join('');
     const left = run.testsLeft();
@@ -61,15 +62,21 @@ export function renderRules(container, stop, opts = {}) {
     $('.hint-btn').disabled = !open || run.hintsUsed() >= stop.hints.length;
     $('.hint-list').innerHTML = run.hintTexts().map((h) => `<li>${esc(h)}</li>`).join('');
     const sk = $('.skip-btn'); if (sk) sk.hidden = !open;
+    $('.stop-tools').hidden = !open;
     const res = lastTest ?? (run.phase === 'done' ? { results: run.lastResults() } : null);
-    $('.rb-results').innerHTML = res ? `<h4>${run.phase === 'done' ? 'Final check' : 'Test results'}</h4><table class="sc-table sc-small"><tr><th>Connection to port 22 from</th><th>Your rules</th><th>Should be</th></tr>${
-      res.results.map((r) => `<tr class="${r.got === r.expected ? 'ok' : 'bad'}"><td>${esc(r.label)} <span class="sc-mono">${r.ip}</span></td><td>${r.got === 'allow' ? 'Allowed' : 'Blocked'}</td><td>${r.expected === 'allow' ? 'Allowed' : 'Blocked'} ${r.got === r.expected ? '✓' : '✗'}</td></tr>`).join('')}</table>` : '';
+    const word = (a) => (a === 'allow' ? 'Allowed' : 'Blocked');
+    $('.rb-results').innerHTML = `<h4>${run.phase === 'done' ? 'Final check' : res ? 'Test results' : 'The 4 test connections'}</h4><table class="sc-table sc-small"><tr><th>Connection to port 22 from</th><th>Your rules</th><th>Should be</th></tr>${
+      (res ? res.results : stop.hosts).map((r) => `<tr class="${!res ? '' : r.got === r.expected ? 'ok' : 'bad'}"><td>${esc(r.label)} <span class="sc-mono">${r.ip}</span></td><td>${res ? `${word(r.got)} ${r.got === r.expected ? '✓' : '✗'}` : '? (test to see)'}</td><td>${word(r.expected)}</td></tr>`).join('')}</table>`;
     if (run.phase === 'done') $('.stop-learn').hidden = false;
   }
 
-  pickPlace($('.rb'), {
+  picker = pickPlace($('.rb'), {
     sources: '.rb-card', targets: '.rb-slot',
     onPlace: (src, slot) => { if (run.add(src.dataset.card, Number(slot.dataset.slot))) { lastTest = null; changed(); } },
+  });
+  $('.rb-slots').addEventListener('keydown', (e) => {
+    const slot = e.target.closest('.rb-slot');
+    if (slot && e.target === slot && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); slot.click(); }
   });
   $('.rb-slots').addEventListener('click', (e) => {
     const b = e.target.closest('button');
@@ -89,6 +96,7 @@ export function renderRules(container, stop, opts = {}) {
     status.className = 'stop-status';
     status.textContent = t.cost ? `Test run (−${t.cost} points).` : 'Test run (free).';
     changed();
+    $('.rb-results').scrollIntoView({ block: 'nearest', behavior: reduced() ? 'auto' : 'smooth' });
   }));
   $('.rb-submit').addEventListener('click', async () => {
     const ok = confirm ? await confirm('Submit these rules?', 'You can only submit once. Your rules will be checked against all four connections.', 'Submit') : true;
@@ -98,9 +106,13 @@ export function renderRules(container, stop, opts = {}) {
     lastTest = null;
     const status = $('.stop-status');
     status.className = `stop-status ${r.pass ? 'good' : 'bad'}`;
-    status.textContent = r.pass ? `Rules work! +${run.score()}` : 'Those rules let the wrong traffic through, or block Santa.';
+    const extra = Math.max(0, run.testsUsed() - 1), cuts = [];
+    if (extra) cuts.push(`−${extra * 50} for ${extra} extra test${extra > 1 ? 's' : ''}`);
+    if (run.hintsUsed()) cuts.push(`−${run.hintsUsed() * 25}% for ${run.hintsUsed() > 1 ? `${run.hintsUsed()} hints` : 'the hint'}`);
+    status.textContent = r.pass ? `Rules work! +${run.score()}${cuts.length ? ` (400 ${cuts.join(', ')})` : ''}` : 'Those rules let the wrong traffic through, or block Santa. 0 points.';
     changed();
     $('.stop-learn .next').focus({ preventScroll: true });
+    $('.stop-learn .next').scrollIntoView({ block: 'nearest', behavior: reduced() ? 'auto' : 'smooth' });
   });
   $('.hint-btn').addEventListener('click', once(() => { if (run.useHint()) changed(); }));
   $('.skip-btn')?.addEventListener('click', async () => {

@@ -28,7 +28,7 @@ export function pickPlace(root, { sources, targets, onPlace }) {
     // Holding an item: a click anywhere in a target drops it there, even on an item already placed in that target.
     if (tgt && picked && root.contains(tgt) && src !== picked) { const p = picked; clear(); onPlace(p, tgt); return; }
     if (src && root.contains(src) && !src.disabled && src.getAttribute('aria-disabled') !== 'true') {
-      if (picked === src) clear(); else pick(src);
+      if (picked === src) { if (e.detail < 2) clear(); } else pick(src);   // a double-click keeps it picked
       return;
     }
     if (!e.target.closest('button')) clear();
@@ -40,7 +40,9 @@ export function pickPlace(root, { sources, targets, onPlace }) {
     if (!src || !root.contains(src) || e.button !== 0 || src.getAttribute('aria-disabled') === 'true') return;
     drag = { src, x: e.clientX, y: e.clientY, moved: false, ghost: null };
   });
-  root.addEventListener('pointermove', (e) => {
+  // On window, not root: the ghost must keep following the pointer outside the play area.
+  const move = (e) => {
+    if (!root.isConnected) { removeEventListener('pointermove', move); removeEventListener('pointerup', end); return; }   // that stage is gone
     if (!drag) return;
     if (!drag.moved && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 8) return;
     if (!drag.moved) {
@@ -53,7 +55,8 @@ export function pickPlace(root, { sources, targets, onPlace }) {
     }
     drag.ghost.style.left = `${e.clientX}px`;
     drag.ghost.style.top = `${e.clientY}px`;
-  });
+  };
+  addEventListener('pointermove', move);
   const end = (e) => {
     if (!drag) return;
     const d = drag;
@@ -67,7 +70,7 @@ export function pickPlace(root, { sources, targets, onPlace }) {
   };
   addEventListener('pointerup', end);
   addEventListener('pointercancel', (e) => { drag?.ghost?.remove(); drag = null; root.classList.remove('placing'); });
-  return { clear, destroy: () => removeEventListener('pointerup', end) };
+  return { clear, destroy: () => { removeEventListener('pointerup', end); removeEventListener('pointermove', move); } };
 }
 
 // A card over the stage that explains a mini-game. Resolves when the team clicks start.

@@ -2,7 +2,7 @@
 // All rules live in stop-run.js. The view only draws state and forwards input. No DOM access at import time.
 import { createStopRun } from './stop-run.js';
 import { mountFilter, mountDecoder } from './panels.js';
-import { FIX_POINTS_BY_LEG } from './scoring.js';
+import { applyHints } from './scoring.js';
 import { once } from './games/common.js';
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -25,7 +25,7 @@ export function renderStop(container, stop, opts = {}) {
         <div class="stop-status" role="status" aria-live="polite"></div>
         <div class="stop-gate" hidden></div>
         <div class="stop-fix" hidden>
-          <h3>${esc(stop.fix.question)}</h3>
+          <h3 tabindex="-1">${esc(stop.fix.question)}</h3>
           <div class="opts">${stop.fix.options.map((o, i) => `<button class="opt" data-i="${i}">${esc(o)}</button>`).join('')}</div>
         </div>
         <div class="stop-learn" hidden>
@@ -90,6 +90,7 @@ export function renderStop(container, stop, opts = {}) {
     $('.hint-list').innerHTML = run.hintTexts().map((h) => `<li>${esc(h)}</li>`).join('');
     const sk = $('.skip-btn');
     if (sk) sk.hidden = ['done', 'skipped'].includes(run.phase);
+    $('.stop-tools').hidden = !['find', 'gate'].includes(run.phase);   // hints and skip only help while finding
 
     gateEl.hidden = run.phase !== 'gate';
     if (run.phase === 'gate') {
@@ -110,35 +111,73 @@ export function renderStop(container, stop, opts = {}) {
     art.classList.toggle('done', run.phase !== 'find');
   }
 
+  // Points as the HUD will show them: after the hint penalty.
+  const net = (p) => applyHints(p, run.hintsUsed());
+  function wrongText(res, what) {
+    if (!scored) return `${what} Look again.`;
+    if (!res.lost) return `${what} Still worth ${net(res.worth)}. ${res.revealIn} more miss${res.revealIn > 1 ? 'es' : ''} and we'll show you one.`;
+    return `${what.replace(/\.$/, '')} (−${net(res.worth + res.lost) - net(res.worth)}). Finding it now scores ${net(res.worth)}.`;
+  }
+
   function hit(el) {
+    const before = run.score();
     const res = run.click(el.dataset.hot, el.dataset.key);
-    if (res.event === 'ignored') return;
+    if (res.event === 'ignored') {
+      if (run.phase === 'gate') say('Answer the question about the one you picked first.', '');
+      return;
+    }
+    if (res.event === 'already') {
+      say(n > 1 ? `Already found: that's part of the same problem. Found ${run.foundIds().length} of ${n}.` : 'Already found.', '');
+      return;
+    }
     if (res.event === 'wrong') {
       shake(el);
-      say(scored ? `Not that one (−${res.lost}). Finding it now scores ${res.worth}.` : 'Not that one. Look again.', 'bad');
-      pop(el, `−${res.lost}`, true);
+      say(wrongText(res, 'Not that one.'), 'bad');
+      if (res.lost) pop(el, `−${net(res.worth + res.lost) - net(res.worth)}`, true);
     } else if (res.event === 'gate') {
       say('Good catch. One more question about it:', 'good');
     } else {
       const target = art.querySelector(`[data-hot="${res.problem}"]`);
-      say(res.event === 'found' ? `Spotted it!${pts(res.points)}` : `Here's one you missed.${pts(res.points)}`, 'good');
-      pop(target, `+${res.points}`);
-      if (run.phase === 'fix') say(`${n > 1 ? 'All found!' : 'Spotted it!'}${pts(res.points)} Now, how do you fix it?`, 'good');
+      const gained = run.score() - before;
+      reveal(target);
+      const lead = res.event === 'revealed' ? "Here's one you missed." : run.phase === 'fix' && n > 1 ? 'All found!' : 'Spotted it!';
+      say(`${lead}${pts(gained)}${run.phase === 'fix' ? ' Now, how do you fix it?' : ''}`, 'good');
+      pop(target, `+${gained}`);
     }
     changed();
-    if (run.phase === 'fix') fixEl.querySelector('.opt')?.focus({ preventScroll: true });
+    if (run.phase === 'fix') fixEl.querySelector('h3')?.focus({ preventScroll: true });
+  }
+
+  // Make sure a found or revealed problem is on screen: clear a filter that hides it, scroll it into view.
+  function reveal(target) {
+    if (!target) return;
+    const filter = art.querySelector('.panel-filter input');
+    if (filter && target.closest('[hidden]')) { filter.value = ''; filter.dispatchEvent(new Event('input')); }
+    target.scrollIntoView({ block: 'nearest', behavior: 'auto' });
   }
 
   // In stops where text can be copied (log hunts), a click that ends a text selection, or is part of a double-click,
   // is copying, not answering: single clicks are confirmed after a short pause.
-  let pendingClick = null;
+  let pendingClick = null, down = null;
+  art.addEventListener('pointerdown', (e) => { down = { x: e.clientX, y: e.clientY }; });
   art.addEventListener('click', (e) => {
     const el = e.target.closest('[data-hot]');
     if (!el || !art.contains(el)) return;
     if (!art.classList.contains('selectable')) { hit(el); return; }
-    if (e.detail > 1) { clearTimeout(pendingClick); return; }
-    if (String(getSelection?.() ?? '').trim()) return;
-    pendingClick = setTimeout(() => { if (!String(getSelection?.() ?? '').trim() && el.isConnected) hit(el); }, 300);
+    if (e.detail > 1) {
+      clearTimeout(pendingClick);
+      if (e.detail === 2) say('Double-clicking selects text for copying. Single-click a line to choose it.', '');
+      return;
+    }
+    // A click that didn't move is a click, even on text that is still selected from before (Chrome keeps the old
+    // selection until after the click). Only a drag that selected text is copying.
+    const still = down && Math.hypot(e.clientX - down.x, e.clientY - down.y) < 5;
+    if (!still && String(getSelection?.() ?? '').trim()) return;
+    pendingClick = setTimeout(() => {
+      if (still) getSelection?.()?.removeAllRanges();          // drop the leftover selection; this was a click
+      else if (String(getSelection?.() ?? '').trim()) return;  // the drag selected text: copying, not answering
+      if (el.isConnected) hit(el);
+    }, 300);
   });
   art.addEventListener('keydown', (e) => {
     const el = e.target.closest?.('[data-hot]');
@@ -148,29 +187,37 @@ export function renderStop(container, stop, opts = {}) {
   gateEl.addEventListener('click', (e) => {
     const b = e.target.closest('[data-g]');
     if (!b) return;
+    const before = run.score();
     const res = run.answerGate(Number(b.dataset.g));
     if (res.event === 'ignored') return;
-    if (res.event === 'wrong') { shake(b); say(scored ? `Not quite (−${res.lost}). Try again: now worth ${res.worth}.` : 'Not quite. Try again.', 'bad'); b.disabled = true; }
+    if (res.event === 'wrong') { shake(b); say(wrongText(res, 'Not quite.'), 'bad'); b.disabled = true; }
     else {
       gateEl.dataset.for = '';
       const target = art.querySelector(`[data-hot="${res.problem}"]`);
-      say(res.event === 'found' ? `Correct!${pts(res.points)}` : `That was it.${pts(res.points)}`, 'good');
-      pop(target, `+${res.points}`);
+      const gained = run.score() - before;
+      reveal(target);
+      const g = stop.problems.find((p) => p.id === res.problem).gate;
+      const lead = res.event === 'found' ? 'Correct!' : `The answer was "${g.options[g.answer]}".`;
+      say(`${lead}${pts(gained)}${run.phase === 'fix' ? ' Now, how do you fix it?' : ''}`, 'good');
+      pop(target, `+${gained}`);
     }
     changed();
+    if (run.phase === 'fix') fixEl.querySelector('h3')?.focus({ preventScroll: true });
   });
 
   fixEl.addEventListener('click', (e) => {
     const b = e.target.closest('.opt');
     if (!b) return;
+    const before = run.score();
     const res = run.chooseFix(Number(b.dataset.i));
     if (res.event === 'ignored') return;
     if (res.event === 'wrong') b.classList.add('wrong');
-    if (res.event === 'right') say(`Fixed!${pts(FIX_POINTS_BY_LEG[stop.leg])}`, 'good');
+    if (res.event === 'right') say(`Fixed!${pts(run.score() - before)}`, 'good');
     else say('Not quite. The right fix is highlighted.', 'bad');
     changed();
-    learnEl.querySelector('.next').focus({ preventScroll: true });
-    learnEl.scrollIntoView({ block: 'nearest', behavior: reduced() ? 'auto' : 'smooth' });
+    const next = learnEl.querySelector('.next');
+    next.focus({ preventScroll: true });
+    next.scrollIntoView({ block: 'nearest', behavior: reduced() ? 'auto' : 'smooth' });
   });
 
   $('.hint-btn')?.addEventListener('click', once(() => { if (run.useHint()) changed(); }));
@@ -189,6 +236,9 @@ export function renderStop(container, stop, opts = {}) {
   }, { once: true });
 
   draw();
+  // Coming back to a stop (refresh, or a jump back): say where things stand.
+  if (scored && run.phase === 'find' && run.wrongCount() > 0) say(`Finding the next one now scores ${net([100, 70, 50][run.wrongCount()] ?? 30)}.`, '');
+  if (run.phase === 'fix') say('Now, how do you fix it?', 'good');
   if (run.phase === 'done') say(run.fixResult() ? 'Fixed!' : 'The right fix is highlighted.', run.fixResult() ? 'good' : 'bad');
   return run;
 }

@@ -23,7 +23,7 @@ test('leg 1: perfect, hint, refresh mid-stop, skip, error boundary', async ({ pa
   await waitForStop(page, 's04');
   expect(await hud(page)).toBe(383);
 
-  await clickHot(page, '[data-hot="p"]');
+  await clickHot(page, '[data-hot="decoy"]');
   await skipPart(page);
   await waitForStop(page, 's05');
   expect(await hud(page)).toBe(383);
