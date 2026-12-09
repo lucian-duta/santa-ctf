@@ -16,7 +16,7 @@ test('leg 1: perfect, hint, refresh mid-stop, skip, error boundary', async ({ pa
   expect(await hud(page)).toBe(263);
 
   await clickHot(page, '[data-hot="decoy"]');
-  await expect(page.locator('.stop-status')).toHaveText(/Not that one/);
+  await expect(page.locator('.stop-status')).toHaveText('Not that one (−30). Finding it now scores 70.');
   await page.reload();
   await waitForStop(page, 's03');
   await solveStop(page, 's03');

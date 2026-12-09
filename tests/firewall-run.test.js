@@ -107,3 +107,41 @@ test('end() closes an interrupted game and keeps the banked score', () => {
   assert.equal(r.banked(), 15);
   assert.deepEqual(r.decide('allow'), { event: 'ignored' });
 });
+
+// A press that lands just after the highlighted packet hit the wall is meant for that packet, not the next one.
+test('a press within 300ms after a packet reached the wall counts for that packet, not the next', () => {
+  const r = createFirewallRun(FIREWALL);
+  r.start();
+  const p1 = FIREWALL.packets[0], arrive = p1.spawn + p1.travel;
+  while (r.elapsed() < arrive) r.tick(100);
+  assert.equal(r.outcome(p1.id).decided, null);           // reached the wall undecided
+  r.tick(200);                                             // the press arrives 200ms late
+  const res = r.decide(p1.verdict);
+  assert.equal(res.packet, p1.id);
+  assert.equal(res.correct, true);
+  assert.equal(r.outcome(p1.id).decided, p1.verdict);
+  assert.equal(r.banked(), 15);
+  const next = r.visible()[0];
+  assert.ok(next && r.outcome(next.id) === null);          // the next packet is untouched
+});
+
+test('after the 300ms grace the press goes to the next packet', () => {
+  const r = createFirewallRun(FIREWALL);
+  r.start();
+  const p1 = FIREWALL.packets[0], arrive = p1.spawn + p1.travel;
+  while (r.elapsed() < arrive + 400) r.tick(100);
+  const res = r.decide('allow');
+  assert.notEqual(res.packet, p1.id);
+});
+
+test('a late correct block of an attack undoes the breach exactly, even at a score of 0', () => {
+  const r = createFirewallRun(FIREWALL);
+  r.start();
+  const attack = FIREWALL.packets.find((p) => p.verdict === 'block');
+  const arrive = attack.spawn + attack.travel;
+  while (r.elapsed() < arrive) r.tick(100);
+  const before = r.banked(), breaches = r.breaches();
+  r.decide('block');
+  assert.equal(r.breaches(), breaches - 1);
+  assert.ok(r.banked() >= before && r.banked() <= 300);
+});

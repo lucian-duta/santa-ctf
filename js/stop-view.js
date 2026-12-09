@@ -114,7 +114,9 @@ export function renderStop(container, stop, opts = {}) {
     const res = run.click(el.dataset.hot, el.dataset.key);
     if (res.event === 'ignored') return;
     if (res.event === 'wrong') {
-      shake(el); say('Not that one. Look again.', 'bad'); if (scored) pop(el, '−', true);
+      shake(el);
+      say(scored ? `Not that one (−${res.lost}). Finding it now scores ${res.worth}.` : 'Not that one. Look again.', 'bad');
+      pop(el, `−${res.lost}`, true);
     } else if (res.event === 'gate') {
       say('Good catch. One more question about it:', 'good');
     } else {
@@ -148,7 +150,7 @@ export function renderStop(container, stop, opts = {}) {
     if (!b) return;
     const res = run.answerGate(Number(b.dataset.g));
     if (res.event === 'ignored') return;
-    if (res.event === 'wrong') { shake(b); say('Not quite. Try again.', 'bad'); b.disabled = true; }
+    if (res.event === 'wrong') { shake(b); say(scored ? `Not quite (−${res.lost}). Try again: now worth ${res.worth}.` : 'Not quite. Try again.', 'bad'); b.disabled = true; }
     else {
       gateEl.dataset.for = '';
       const target = art.querySelector(`[data-hot="${res.problem}"]`);

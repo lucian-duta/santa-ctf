@@ -174,3 +174,12 @@ test('a wrong gate option counts once, even after a reload', () => {
   assert.equal(r2.wrongCount(), 1);
   assert.deepEqual(r2.triedGateOptions(), [0]);
 });
+
+test('a wrong click says how much it cost and what the next find is worth', () => {
+  const r = createStopRun(STOP);
+  assert.deepEqual(r.click('decoy', 'x'), { event: 'wrong', lost: 30, worth: 70 });
+  assert.deepEqual(r.click('decoy', 'y'), { event: 'wrong', lost: 20, worth: 50 });
+  r.click('a');
+  r.click('b');
+  assert.deepEqual(r.answerGate(0), { event: 'wrong', lost: 30, worth: 70 });
+});

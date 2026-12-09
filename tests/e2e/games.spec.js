@@ -218,3 +218,15 @@ test.describe('Reading time before a mini-game', () => {
     await expect(page.locator('.mg-intro .mg-start')).toBeEnabled();
   });
 });
+
+test('Firewall rush: a press just after the highlighted packet hits the wall counts for that packet', async ({ page }) => {
+  const { FIREWALL } = await import('../../js/games/firewall-run.js');
+  const p1 = FIREWALL.packets[0];
+  await startAt(page, 5, 'Test Crew', { clock: true });
+  await startGame(page);
+  await page.clock.runFor(p1.spawn + p1.travel + 150);       // packet 1 has just reached the wall undecided
+  await page.keyboard.press(p1.verdict === 'allow' ? 'a' : 'b');
+  await expect(page.locator(`.pk[data-id="1"]`)).toHaveAttribute('data-stamp', p1.verdict === 'allow' ? 'ALLOWED' : 'BLOCKED');
+  await expect(page.locator('.fw-score')).toHaveText('15');
+  await expect(page.locator('.pk[data-id="2"]')).not.toHaveAttribute('data-stamp', /.+/);
+});

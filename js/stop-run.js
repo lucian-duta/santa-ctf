@@ -27,7 +27,7 @@ export function createStopRun(stop, snapshot = null) {
   function wrong(gateId = null) {
     s.wrongSince++;
     if (s.wrongSince >= revealAfter) return find(gateId ?? unfound()[0], REVEAL_POINTS, true);
-    return { event: 'wrong' };
+    return { event: 'wrong', lost: findPoints(s.wrongSince - 1) - findPoints(s.wrongSince), worth: findPoints(s.wrongSince) };
   }
 
   const run = {

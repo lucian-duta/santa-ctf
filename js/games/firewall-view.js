@@ -40,6 +40,7 @@ function mountPlay(container, run, { save, finish, askSkip, attempt = 1 }) {
   const $ = (s) => container.querySelector(s);
   const lane = $('.fw-packets'), root = $('.mg-fw');
   const els = new Map();     // packet id → element on screen
+  const gone = new Map();    // packets that just reached the wall: a late press can still re-stamp them
   let alive = true, last = performance.now();
 
   // One decision per 200 ms: a double-click or two people pressing at once must not decide the next packet too.
@@ -48,12 +49,14 @@ function mountPlay(container, run, { save, finish, askSkip, attempt = 1 }) {
     if (!root.isConnected) return;
     const res = run.decide(choice);
     if (res.event !== 'decided') return;
-    const el = els.get(res.packet);
+    const el = els.get(res.packet) ?? gone.get(res.packet);
     if (el) {
+      el.classList.remove('missed', 'ok', 'bad');
       el.classList.add(choice === 'allow' ? 'st-allow' : 'st-block', res.correct ? 'ok' : 'bad');
       el.dataset.stamp = res.correct ? (choice === 'allow' ? 'ALLOWED' : 'BLOCKED') : res.breach ? 'BREACH' : 'WRONG';
-      setTimeout(() => el.remove(), reduced() ? 250 : 650);
+      if (!res.late) setTimeout(() => el.remove(), reduced() ? 250 : 650);
       els.delete(res.packet);
+      gone.delete(res.packet);
     }
     if (res.breach) flash();
     save();
@@ -72,7 +75,8 @@ function mountPlay(container, run, { save, finish, askSkip, attempt = 1 }) {
       el.classList.add('missed', o && o.delta < 0 ? 'bad' : 'ok');
       el.dataset.stamp = o && o.delta < 0 ? 'BREACH' : 'MISSED';
       if (o && o.delta < 0) flash();
-      setTimeout(() => el.remove(), reduced() ? 250 : 650);
+      gone.set(id, el);
+      setTimeout(() => { el.remove(); gone.delete(id); }, reduced() ? 400 : 650);
       els.delete(id);
     }
     vis.forEach((p, i) => {

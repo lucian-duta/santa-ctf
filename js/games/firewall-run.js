@@ -5,6 +5,9 @@ import { inCidr } from '../stops/rules-run.js';
 export const MAX_POINTS = 300;
 const RIGHT = 15, WRONG_BLOCK = -10, BREACH = -20;
 const STEP = 100, MAX_DT = 1000;
+// A press this soon after a packet reached the wall undecided is meant for that packet: people react to the
+// highlighted packet, and it can hit the wall between their decision and the key press.
+const GRACE = 300;
 
 const RULES = [
   { n: 1, text: 'Allow TCP 443 to web (10.0.1.10) from anywhere', proto: 'TCP', port: 443, dst: '10.0.1.10', src: '0.0.0.0/0', action: 'allow' },
@@ -50,14 +53,15 @@ export function createFirewallRun(config = FIREWALL, snapshot = null) {
   const s = snapshot ? { ...snapshot, out: { ...snapshot.out } } : { phase: 'intro', time: 0, score: 0, out: {} };
   const P = config.packets;
   const arrival = (p) => p.spawn + p.travel;
-  const bank = (delta) => { s.score = Math.min(MAX_POINTS, Math.max(0, s.score + delta)); };
+  // Returns the change actually applied (the score is kept within 0..300), so a late decision can undo it exactly.
+  const bank = (delta) => { const was = s.score; s.score = Math.min(MAX_POINTS, Math.max(0, s.score + delta)); return s.score - was; };
   const pending = () => P.filter((p) => !(p.id in s.out) && p.spawn <= s.time).sort((a, b) => arrival(a) - arrival(b));
 
   function settle() {
     for (const p of P) {
       if (p.id in s.out || arrival(p) > s.time) continue;
-      s.out[p.id] = { decided: null, delta: p.verdict === 'block' ? BREACH : 0 };
-      bank(s.out[p.id].delta);
+      const delta = p.verdict === 'block' ? BREACH : 0;
+      s.out[p.id] = { decided: null, delta, applied: bank(delta) };
     }
     if (Object.keys(s.out).length === P.length) s.phase = 'done';
   }
@@ -81,14 +85,15 @@ export function createFirewallRun(config = FIREWALL, snapshot = null) {
 
     decide(choice) {
       if (s.phase !== 'play') return { event: 'ignored' };
-      const p = pending()[0];
+      const late = P.filter((q) => s.out[q.id]?.decided === null && s.time - arrival(q) <= GRACE).sort((a, b) => arrival(b) - arrival(a))[0];
+      const p = late ?? pending()[0];
       if (!p) return { event: 'ignored' };
+      if (late) bank(-(s.out[p.id].applied ?? s.out[p.id].delta));   // undo the "reached the wall" outcome
       const correct = choice === p.verdict;
       const delta = correct ? RIGHT : p.verdict === 'block' ? BREACH : WRONG_BLOCK;
-      s.out[p.id] = { decided: choice, delta };
-      bank(delta);
+      s.out[p.id] = { decided: choice, delta, applied: bank(delta) };
       if (Object.keys(s.out).length === P.length) s.phase = 'done';
-      return { event: 'decided', packet: p.id, correct, delta, breach: !correct && p.verdict === 'block' };
+      return { event: 'decided', packet: p.id, correct, delta, breach: !correct && p.verdict === 'block', late: Boolean(late) };
     },
 
     // Packets on screen now, oldest first, with how far along the lane they are (0 = just arrived, 1 = at the wall).
