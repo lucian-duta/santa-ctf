@@ -34,6 +34,7 @@ async function boot() {
     for (const p of document.querySelectorAll('.ipanel')) p.hidden = p.id !== `tab-${name}`;
     document.body.dataset.tab = name;
     if (name === 'brief') go(current);
+    if (name !== 'video') $('#introVideo')?.pause();
   }
   tabs.forEach((b) => b.addEventListener('click', () => show(b.dataset.tab)));
 

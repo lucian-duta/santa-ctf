@@ -12,6 +12,7 @@
 
 <nav class="itabs" aria-label="Instructor sections">
   <button data-tab="brief" aria-selected="true">Briefing</button>
+  <button data-tab="video" aria-selected="false">Intro video</button>
   <button data-tab="projector" aria-selected="false">Game address</button>
   <button data-tab="board" aria-selected="false">Leaderboard and answers</button>
 </nav>
@@ -93,6 +94,16 @@
     <span id="slideCount"></span>
     <button class="linkish" id="nextSlide" type="button">Next</button>
     <button class="linkish" id="fullscreen" type="button">Full screen</button>
+  </div>
+</section>
+
+<!-- ================= Intro video ================= -->
+<section class="ipanel" id="tab-video" hidden>
+  <div class="video-wrap">
+    <video id="introVideo" controls preload="metadata" playsinline src="media/intro.mp4">
+      Your browser can't play this video. <a href="media/intro.mp4">Download the intro video</a>.
+    </video>
+    <p>A three-minute walkthrough: how the game works, how points are scored, and examples from every leg and mini-game. Click full screen (⤢) on the player for the projector.</p>
   </div>
 </section>
 

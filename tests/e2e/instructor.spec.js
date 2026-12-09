@@ -48,3 +48,12 @@ test('leaderboard ranks, escapes names, and rejects edited codes; answer key cov
   await expect(page.locator('#answerKey tr')).toHaveCount(19);
   await expect(page.locator('#answerKey')).toContainText('mini-game');
 });
+
+test('the intro video tab plays the walkthrough', async ({ page }) => {
+  await page.goto('/instructor.html');
+  await page.locator('.itabs [data-tab="video"]').click();
+  const v = page.locator('#introVideo');
+  await expect(v).toBeVisible();
+  await expect.poll(() => v.evaluate((el) => el.readyState), { timeout: 15_000 }).toBeGreaterThan(0);
+  expect(await v.evaluate((el) => Math.round(el.duration))).toBeGreaterThan(150);
+});
