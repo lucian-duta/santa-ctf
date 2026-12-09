@@ -15,6 +15,3 @@ export function spotPoints(wrongClicks, revealed) {
 
 export const applyHints = (points, hints) => Math.round(points * (1 - HINT_PENALTY * hints));
 
-// v1 names, still used by scene-run.js / scene-view.js until Task 4 replaces them.
-export const FIX_POINTS = 50;
-export const MAX_WRONG = 3;

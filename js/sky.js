@@ -105,6 +105,7 @@ export function createSky(container) {
       if (!reduced()) await wait(1200);
     },
     idle() { sleigh.className = 'sleigh hero'; container.classList.remove('flying'); },
+    park() { sleigh.className = 'sleigh parked'; container.classList.remove('flying'); },
   };
 }
 

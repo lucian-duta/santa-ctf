@@ -1,6 +1,8 @@
 // Instructor page: briefing slides (with a live practice scene), projector URL, leaderboard and answer key.
-import { SCENES, PRACTICE } from './scenes.js';
-import { renderScene } from './scene-view.js';
+import { STOPS, PRACTICE } from './stops/index.js';
+import { renderStop } from './stop-view.js';
+
+const SCENES = Object.values(STOPS);
 import { extractCodes, rankCodes } from './leaderboard.js';
 import { MAX_SCORE } from './scoring.js';
 
@@ -48,7 +50,7 @@ async function boot() {
     $('#prevSlide').disabled = current === 0;
     $('#nextSlide').disabled = current === slides.length - 1;
     if (slides[current].dataset.practice !== undefined)
-      renderScene($('#practiceStage'), PRACTICE, { scored: false, onDone: () => go(current + 1) });
+      renderStop($('#practiceStage'), PRACTICE, { scored: false, onDone: () => go(current + 1) });
   }
   $('#prevSlide').addEventListener('click', () => go(current - 1));
   $('#nextSlide').addEventListener('click', () => go(current + 1));

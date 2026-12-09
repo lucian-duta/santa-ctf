@@ -1,18 +1,24 @@
-// Game controller: register, fly to each stop, play it, finish with a score code.
+// Game controller: register, then walk the 19-part route. Every part saves a snapshot after each event, so a refresh resumes it.
+// Every part runs inside an error boundary: a bug shows a "Continue" card and the route goes on. It can never block the flight.
 import { createState } from './state.js';
-import { SCENES } from './scenes.js';
-import { MAX_SCORE, FIX_POINTS } from './scoring.js';
+import { ROUTE, LEGS } from './route.js';
+import { STOPS } from './stops/index.js';
+import { MAX_SCORE } from './scoring.js';
 import { createSky } from './sky.js';
-import { renderScene } from './scene-view.js';
+import { renderStop } from './stop-view.js';
+import { GAMES } from './games/index.js';
 
 const $ = (s) => document.querySelector(s);
 const state = createState();
 const sky = createSky($('#sky'));
-const TOTAL = SCENES.length;
+const TOTAL = ROUTE.length;
+const STOP_TOTAL = ROUTE.filter((p) => p.type === 'stop').length;
 let ending = false;
-let current = null; // { id, run } for the scene on screen
+let current = null; // { id, run } for the part on screen
 
 const fmt = (sec) => `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 function confirmBox(title, text, yes) {
   const d = $('#confirm');
@@ -24,65 +30,124 @@ function confirmBox(title, text, yes) {
   return new Promise((res) => d.addEventListener('close', () => res(d.returnValue === 'yes'), { once: true }));
 }
 
-function hud(live = null) {
+const banked = () => { try { return current?.run?.banked?.() ?? 0; } catch { return 0; } };
+const hintsOf = (run) => { try { return run?.hintsUsed?.() ?? 0; } catch { return 0; } };
+
+function hud() {
   $('#hud').hidden = !state.data.team;
   $('#route').hidden = !state.data.team;
   $('#hudTeam').textContent = state.data.team ?? '';
-  const extra = live ? live.spot + (live.fixed ? FIX_POINTS : 0) : 0;
-  $('#hudScore').textContent = (state.score() + extra).toLocaleString('en-GB');
+  $('#hudScore').textContent = (state.score() + (state.isFinished() ? 0 : banked())).toLocaleString('en-GB');
   $('#hudClock').textContent = fmt(Math.max(0, state.elapsedSeconds()));
   $('#finishNow').hidden = state.isFinished();
-  const dots = $('#route ol').children;
-  [...dots].forEach((li, i) => {
-    const r = state.data.results[i];
-    li.className = r ? (r.fixed ? 'done' : 'part') : i === state.nextIndex() && !state.isFinished() ? 'now' : '';
-    li.title = r ? SCENES[i].title : `Stop ${i + 1}`;
+  [...$('#route ol').children].forEach((li, i) => {
+    const r = state.data.results[i], part = ROUTE[i];
+    const status = !r ? (i === state.nextIndex() && !state.isFinished() ? 'now' : '')
+      : r.skipped ? 'skip' : r.error ? 'err' : r.points >= part.max ? 'done' : 'part';
+    li.className = [part.type === 'game' ? 'game' : '', LEGS.some((l) => l.first === i && i > 0) ? 'leg-start' : '', status].join(' ').trim();
   });
 }
 
-function playScene(i) {
-  return new Promise((resolve) => {
-    $('#stageDim').classList.add('on');
-    $('#stage').hidden = false;
-    const id = SCENES[i].id;
-    // Save as we go, so a refresh can't wipe a wrong click or a wrong fix.
-    const onChange = (res, run) => {
-      if (run.phase === 'spot') { state.setPending(id, run.wrongCount()); hud(res); }
-      else if (run.phase === 'learn') { state.recordScene(id, res.spot, res.fixed, res.clean); hud(); }
-      else hud(res);
-    };
-    const run = renderScene($('#stage'), SCENES[i], { index: i, total: TOTAL, onDone: resolve, onChange, wrong: state.pendingWrong(id) });
-    current = { id, run };
+function showStage() { $('#stageDim').classList.add('on'); $('#stage').hidden = false; }
+function closeStage() { $('#stage').hidden = true; $('#stage').innerHTML = ''; $('#stageDim').classList.remove('on'); }
+
+async function legCard(i) {
+  const leg = LEGS.find((l) => l.first === i);
+  if (!leg) return;
+  const el = $('#legCard');
+  el.innerHTML = `<p>Leg ${leg.leg} of ${LEGS.length}</p><h2>${leg.title}</h2>`;
+  el.hidden = false;
+  el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
+  await wait(reduced() ? 900 : 2200);
+  el.hidden = true;
+}
+
+// Plays one part. Resolves with what to record; rejects on any error inside the part.
+function playPart(i, fail) {
+  const part = ROUTE[i];
+  const snapshot = state.pendingFor(part.id);
+  const save = (run) => { state.savePending(part.id, run.snapshot()); hud(); };
+  showStage();
+  return new Promise((resolve, reject) => {
+    fail.reject = reject;
+    try {
+      if (part.type === 'stop') {
+        const stop = STOPS[part.id];
+        if (!stop) { current.run = GAMES.placeholder($('#stage'), { onDone: resolve }); return; }
+        const stopNo = ROUTE.slice(0, i + 1).filter((p) => p.type === 'stop').length - 1;
+        current.run = renderStop($('#stage'), stop, {
+          snapshot, index: stopNo, total: STOP_TOTAL, label: `leg ${part.leg}`,
+          confirm: confirmBox, onEvent: save, onDone: resolve, renderRules: GAMES.rulesStop,
+        });
+      } else {
+        const game = GAMES[part.id];
+        if (!game) throw new Error(`Mini-game ${part.id} is missing`);
+        current.run = game($('#stage'), { snapshot, confirm: confirmBox, onEvent: save, onDone: resolve });
+      }
+    } catch (err) {
+      reject(err);
+    }
+    hud();
   });
 }
 
-function closeStage() {
-  $('#stage').hidden = true;
-  $('#stage').innerHTML = '';
-  $('#stageDim').classList.remove('on');
+async function runPart(i) {
+  const part = ROUTE[i];
+  current = { id: part.id, run: null };
+  const fail = { reject: null };
+  const onError = (ev) => fail.reject?.(ev.error ?? new Error(ev.message ?? 'Unknown error'));
+  const onRejection = (ev) => fail.reject?.(ev.reason instanceof Error ? ev.reason : new Error(String(ev.reason)));
+  addEventListener('error', onError);
+  addEventListener('unhandledrejection', onRejection);
+  let result;
+  try {
+    result = await playPart(i, fail);
+  } catch (err) {
+    if (ending) return;
+    result = { points: banked(), skipped: false, hints: hintsOf(current.run), error: true };
+    state.logError(part.id, err?.message ?? err);
+    await errorCard();
+  } finally {
+    removeEventListener('error', onError);
+    removeEventListener('unhandledrejection', onRejection);
+  }
+  if (ending) return;
+  state.recordPart(part.id, result);
+  current = null;
+  closeStage();
+  hud();
+}
+
+function errorCard() {
+  showStage();
+  $('#stage').innerHTML = `<div class="err-card" role="alert"><h2>Something went wrong at this stop.</h2>
+    <p>Your points so far are saved. Click Continue and Santa will fly on to the next stop.</p>
+    <button class="btn" type="button">Continue</button></div>`;
+  const b = $('#stage .err-card .btn');
+  b.focus();
+  return new Promise((r) => b.addEventListener('click', r, { once: true }));
 }
 
 async function playRoute() {
   while (!ending && !state.isFinished() && state.nextIndex() < TOTAL) {
     const i = state.nextIndex();
     hud();
-    await sky.flyTo(i, TOTAL);
-    if (ending) return;
-    const res = await playScene(i);
-    if (ending) return;
-    state.recordScene(SCENES[i].id, res.spot, res.fixed, res.clean);
-    closeStage();
-    hud();
+    if (state.pendingFor(ROUTE[i].id)) sky.park();
+    else {
+      await Promise.all([sky.flyTo(i, TOTAL), legCard(i)]);
+      if (ending) return;
+    }
+    await runPart(i);
   }
   if (!ending) finish();
 }
 
 async function finish() {
+  if (ending) return;
   ending = true;
-  // A scene that was spotted but not yet fixed still counts its spot points.
-  if (current?.run.phase === 'fix') {
-    const r = current.run.result();
-    state.recordScene(current.id, r.spot, false, r.clean);
+  if (current?.run) {
+    const skipped = current.run.phase === 'skipped';
+    state.recordPart(current.id, { points: skipped ? 0 : banked(), skipped, hints: hintsOf(current.run) });
   }
   current = null;
   const code = state.finish();
@@ -90,21 +155,20 @@ async function finish() {
   hud();
   await sky.land();
   const r = state.data.results;
-  const fixed = r.filter((x) => x.fixed).length;
   $('#fTitle').textContent = r.length === TOTAL ? 'Santa made it home.' : 'Santa landed early.';
   $('#fSub').textContent = r.length === TOTAL
-    ? `Your crew checked all ${TOTAL} stops on the route.`
-    : `Your crew checked ${r.length} of ${TOTAL} stops before landing.`;
-  $('#fScore').textContent = `${state.score().toLocaleString('en-GB')}`;
+    ? `Your crew made it through all ${TOTAL} parts of the route.`
+    : `Your crew got through ${r.length} of ${TOTAL} parts before landing.`;
+  $('#fScore').textContent = state.score().toLocaleString('en-GB');
   $('#fScoreOf').textContent = `of ${MAX_SCORE.toLocaleString('en-GB')}`;
-  $('#fFixed').textContent = `${fixed} of ${r.length}`;
+  $('#fHints').textContent = `${state.hintsUsed()} / ${state.skippedCount()}`;
   $('#fTime').textContent = fmt(state.elapsedSeconds());
   $('#fCode').textContent = code;
   $('#finish').hidden = false;
 }
 
 // ---------- wiring ----------
-$('#route ol').innerHTML = SCENES.map(() => '<li></li>').join('');
+$('#route ol').innerHTML = ROUTE.map((p) => `<li title="${p.type === 'game' ? 'Mini-game' : 'Stop'}"></li>`).join('');
 
 $('#regForm').addEventListener('submit', (e) => {
   e.preventDefault();
@@ -121,7 +185,7 @@ $('#regForm').addEventListener('submit', (e) => {
 });
 
 $('#finishNow').addEventListener('click', async () => {
-  if (await confirmBox('Finish now?', 'Santa will land and you will get your score code. You cannot visit any more stops after this.', 'Finish and get code')) finish();
+  if (await confirmBox('Finish now?', 'Santa will land and you will get your score code. Points from the stop or game you are on are kept. You cannot continue after this.', 'Finish and get code')) finish();
 });
 
 $('#startOver').addEventListener('click', async () => {
@@ -148,6 +212,7 @@ setInterval(() => { if (state.data.start && !state.isFinished()) $('#hudClock').
 hud();
 if (state.isFinished()) {
   $('#register').hidden = true;
+  ending = false;
   finish();
 } else if (state.data.team) {
   $('#register').hidden = true;
