@@ -5,25 +5,24 @@ import { runGame, pickPlace, esc, reduced } from './common.js';
 const COLOURS = { udp: '#3fa7ff', syn: '#ffb020', http: '#c46bff', slow: '#ff5a5f' };
 
 export function playDdos(container, { snapshot, confirm, onEvent, onDone }) {
-  const run = createDdosRun(DDOS, snapshot);
   return runGame(container, {
-    run, max: MAX_POINTS, onEvent, onDone, confirm,
+    create: (snap) => createDdosRun(DDOS, snap), snapshot, max: MAX_POINTS, onEvent, onDone, confirm,
     kicker: 'Mini-game 2 of 4', title: 'DDoS defence',
     introText: `<p>Santa's website is about to be flooded in <b>4 waves</b>. Before each wave, read the <b>traffic monitor</b> and place defences on the network path. Each slot holds one card, and you have <b>${DDOS.budget} sleigh-coins</b> in total.</p>
       <ul><li>A wave stopped by the right defence: +100</li><li>A wave that gets through costs the server 35 health (+25 if it survives)</li><li>Health 0: the site is down and the game ends</li></ul>
-      <p>You can move or remove cards (full refund) between waves. Drag a card onto a slot, or click a card and then a slot.</p>`,
+      <p>You get <b>2 minutes to plan</b> before each wave, or click <b>Start wave now</b> when you're ready. You can move or remove cards (full refund) between waves. Drag a card onto a slot, or click a card and then a slot.</p>`,
     endTitle: (r) => (r.serverDown() ? 'The website went down' : r.health() === 100 ? 'Not a single request got through' : 'The website survived'),
     endLines: (r) => r.results().map((w) => `Wave ${w.wave} (${esc(DDOS.waves[w.wave - 1].kind.toUpperCase())}): ${w.stopped ? 'stopped' : 'got through'}, +${w.points}. Stopped by: <b>${esc(Object.values(DDOS.cards).find((c) => c.stops === w.wave).label)}</b>`),
     mountPlay,
   });
 }
 
-function mountPlay(container, run, { save, finish, askSkip }) {
+function mountPlay(container, run, { save, finish, askSkip, attempt = 1 }) {
   container.innerHTML = `
     <div class="mg mg-dd">
       <header class="mg-head"><h2>DDoS defence</h2>
         <div class="mg-stats"><span class="dd-wave"></span><span>Coins <b class="dd-coins"></b></span><span>Score <b class="dd-score"></b></span></div>
-        <button class="linkish mg-skip" type="button">Skip (0 points)</button></header>
+        <button class="linkish mg-skip" type="button">${attempt > 1 ? 'Give up this attempt' : 'Skip (0 points)'}</button></header>
       <div class="dd-body">
         <aside class="dd-monitor" aria-live="polite"></aside>
         <div class="dd-path">
@@ -64,7 +63,7 @@ function mountPlay(container, run, { save, finish, askSkip }) {
       }
     }
     const count = $('.dd-count');
-    if (count) count.textContent = `${Math.ceil(run.planLeft() / 1000)}s`;
+    if (count) { const t = Math.ceil(run.planLeft() / 1000); count.textContent = `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; }
     const shown = run.phase === 'wave' && !run.waveStopped() ? run.health() - 35 * run.waveProgress() : run.health();
     $('.dd-health i').style.width = `${Math.max(0, shown)}%`;
     $('.dd-health').classList.toggle('low', shown <= 30);

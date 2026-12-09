@@ -7,9 +7,8 @@ const W = 520, H = 400, CX = 260, CY = 190, R = 150;
 const pos = (i, n) => { const a = -Math.PI / 2 + (i * 2 * Math.PI) / n; return [CX + R * Math.cos(a), CY + R * Math.sin(a)]; };
 
 export function playIr(container, { snapshot, confirm, onEvent, onDone }) {
-  const run = createIrRun(IR, snapshot);
   return runGame(container, {
-    run, max: MAX_POINTS, onEvent, onDone, confirm,
+    create: (snap) => createIrRun(IR, snap), snapshot, max: MAX_POINTS, onEvent, onDone, confirm,
     kicker: 'Mini-game 4 of 4: the finale', title: 'Incident response',
     introText: `<p>It is 23:58 on Christmas Eve and ransomware has hit the gift-list server. You lead the response.</p>
       <ul><li>6 decisions, one at a time. Each has one best next step: <b>+80</b> if you pick it.</li>
@@ -22,13 +21,13 @@ export function playIr(container, { snapshot, confirm, onEvent, onDone }) {
   });
 }
 
-function mountPlay(container, run, { save, finish, askSkip }) {
+function mountPlay(container, run, { save, finish, askSkip, attempt = 1 }) {
   const ring = IR.hosts.filter((h) => !h.offline);
   container.innerHTML = `
     <div class="mg mg-ir">
       <header class="mg-head"><h2>Incident response</h2>
         <div class="mg-stats"><span class="ir-turn"></span><span>Score <b class="ir-score"></b></span></div>
-        <button class="linkish mg-skip" type="button">Skip (0 points)</button></header>
+        <button class="linkish mg-skip" type="button">${attempt > 1 ? 'Give up this attempt' : 'Skip (0 points)'}</button></header>
       <div class="ir-body">
         <div class="ir-map">
           <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Network map">

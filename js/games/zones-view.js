@@ -3,9 +3,8 @@ import { createZonesRun, ZONES, MAX_POINTS } from './zones-run.js';
 import { runGame, pickPlace, esc } from './common.js';
 
 export function playZones(container, { snapshot, confirm, onEvent, onDone }) {
-  const run = createZonesRun(ZONES, snapshot);
   return runGame(container, {
-    run, max: MAX_POINTS, onEvent, onDone, confirm,
+    create: (snap) => createZonesRun(ZONES, snap), snapshot, max: MAX_POINTS, onEvent, onDone, confirm,
     kicker: 'Mini-game 3 of 4', title: 'Network zones',
     introText: `<p>The North Pole network is flat: everything can talk to everything. Segment it.</p>
       <ul><li><b>Part 1:</b> drag each of the 10 devices into the right zone, then click <b>Check</b>. Right first time: +25 each. Wrong ones are flagged and you get one more go at them (+10 each).</li>
@@ -16,12 +15,12 @@ export function playZones(container, { snapshot, confirm, onEvent, onDone }) {
   });
 }
 
-function mountPlay(container, run, { save, finish, askSkip }) {
+function mountPlay(container, run, { save, finish, askSkip, attempt = 1 }) {
   container.innerHTML = `
     <div class="mg mg-zn">
       <header class="mg-head"><h2>Network zones</h2>
         <div class="mg-stats"><span class="zn-part"></span><span>Score <b class="zn-score"></b></span></div>
-        <button class="linkish mg-skip" type="button">Skip (0 points)</button></header>
+        <button class="linkish mg-skip" type="button">${attempt > 1 ? 'Give up this attempt' : 'Skip (0 points)'}</button></header>
       <div class="zn-body"></div>
       <footer class="zn-foot"><span class="zn-msg" role="status" aria-live="polite"></span><button class="btn zn-check" type="button"></button></footer>
     </div>`;

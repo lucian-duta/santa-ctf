@@ -6,9 +6,8 @@ const label = (p) => `<b>${p.proto} ${p.port}</b><span>${p.src} → ${p.dst}</sp
 const fmt = (ms) => `${Math.max(0, Math.ceil(ms / 1000))}s`;
 
 export function playFirewall(container, { snapshot, confirm, onEvent, onDone }) {
-  const run = createFirewallRun(FIREWALL, snapshot);
   return runGame(container, {
-    run, max: MAX_POINTS, onEvent, onDone, confirm,
+    create: (snap) => createFirewallRun(FIREWALL, snap), snapshot, max: MAX_POINTS, onEvent, onDone, confirm,
     kicker: 'Mini-game 1 of 4', title: 'Firewall rush',
     introText: `<p>Packets are racing toward the workshop firewall. For each one, check the rule sheet and decide: <b>Allow</b> or <b>Block</b>.</p>
       <ul><li>Right call: +15</li><li>Blocking good traffic: −10</li><li>Letting an attack in (a <b>breach</b>): −20</li><li>A packet that reaches the wall undecided: 0 if it was legitimate, a breach if it wasn't</li></ul>
@@ -20,12 +19,12 @@ export function playFirewall(container, { snapshot, confirm, onEvent, onDone }) 
   });
 }
 
-function mountPlay(container, run, { save, finish, askSkip }) {
+function mountPlay(container, run, { save, finish, askSkip, attempt = 1 }) {
   container.innerHTML = `
     <div class="mg mg-fw">
       <header class="mg-head"><h2>Firewall rush</h2>
         <div class="mg-stats"><span>Score <b class="fw-score">0</b></span><span>Breaches <b class="fw-breach">0</b></span><span>Time left <b class="fw-time"></b></span></div>
-        <button class="linkish mg-skip" type="button">Skip (0 points)</button></header>
+        <button class="linkish mg-skip" type="button">${attempt > 1 ? 'Give up this attempt' : 'Skip (0 points)'}</button></header>
       <div class="fw-body">
         <aside class="fw-rules"><h4>Rule sheet (first match wins)</h4><ol>${FIREWALL.rules.map((r) => `<li class="${r.action}">${esc(r.text)}</li>`).join('')}</ol></aside>
         <div class="fw-lane" aria-live="polite"><div class="fw-net">Workshop network</div><div class="fw-wall" aria-hidden="true"></div><div class="fw-packets"></div></div>

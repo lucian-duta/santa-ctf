@@ -153,3 +153,40 @@ test.describe('Incident response', () => {
     await expect(page.locator('.mg-end .mg-score b')).toHaveText('80');
   });
 });
+
+test.describe('Retrying mini-games', () => {
+  test('a better second attempt replaces the score', async ({ page }) => {
+    await startAt(page, 5, 'Retry Crew', { clock: true });
+    await playFirewall(page, () => null);                          // first attempt: do nothing, 0
+    await expect(page.locator('.mg-end .mg-score b')).toHaveText('0');
+    await page.locator('.mg-retry').click();
+    await expect(page.locator('.mg-intro .mg-kicker')).toContainText('attempt 2');
+    await playFirewall(page, (p) => p.verdict);
+    await expect(page.locator('.mg-end .mg-score b')).toHaveText('300');
+    await expect(page.locator('.mg-retry')).toHaveCount(0);        // nothing to improve on a perfect score
+    await page.locator('.mg-next').click();
+    await page.clock.runFor(3000);
+    await waitForStop(page, 's06');
+    expect(await hud(page)).toBe(300);
+  });
+
+  test('a worse attempt does not count, and a reload keeps the best', async ({ page }) => {
+    await startAt(page, 18);
+    await page.locator('.mg-intro .mg-start').click();
+    const { IR } = await import('../../js/games/ir-run.js');
+    let n = 0;
+    await playIr(page, (t) => (n++ < 2 ? t.options.find((o) => o !== t.right) : t.right));   // 2 wrong: 4×80 + 20 = 340
+    await expect(page.locator('.mg-end .mg-score b')).toHaveText('340');
+    await page.locator('.mg-retry').click();
+    await expect(page.locator('.mg-intro .mg-best')).toContainText('340');
+    await page.locator('.mg-intro .mg-start').click();
+    await page.locator(`.ir-opt[data-card="pay"]`).click();       // worse attempt in progress…
+    await expect(page.locator('.ir-score')).toHaveText('0');
+    expect(await hud(page)).toBe(340);                              // …but the best still counts
+    await page.reload();
+    await expect(page.locator('.mg-end .mg-best')).toContainText('340');
+    await page.locator('.mg-next').click();
+    await expect(page.locator('#fTitle')).toHaveText('Santa made it home.', { timeout: 15_000 });
+    await expect(page.locator('#fScore')).toHaveText('340');
+  });
+});

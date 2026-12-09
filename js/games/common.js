@@ -1,4 +1,5 @@
 // Shared pieces for mini-games and the rule builder: click-or-drag placing, intro and end cards. No DOM access at import time.
+import { createAttempts } from './retry.js';
 
 export const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 export const reduced = () => globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -78,31 +79,45 @@ export function introCard(container, { title, kicker, text, startLabel = 'Start'
   return new Promise((r) => b.addEventListener('click', r, { once: true }));
 }
 
-// The result card at the end of a mini-game. Resolves on "Fly on".
-export function endCard(container, { title, points, max, lines = [], note = '' }) {
+// The result card at the end of a mini-game. Resolves 'next' (Fly on) or 'retry' (Try again).
+export function endCard(container, { title, points, best, max, attempt = 1, lines = [], note = '' }) {
+  const bestLine = attempt > 1 || best > points
+    ? `<p class="mg-best">Attempt ${attempt}. Your best: <b>${best}</b>, and your best is what counts.</p>` : '';
   container.innerHTML = `<div class="mg mg-end"><p class="mg-kicker">Mini-game complete</p><h2>${esc(title)}</h2>
-    <p class="mg-score"><b>${points}</b> of ${max} points</p>${note ? `<p class="mg-note">${esc(note)}</p>` : ''}
+    <p class="mg-score"><b>${points}</b> of ${max} points</p>${bestLine}${note ? `<p class="mg-note">${esc(note)}</p>` : ''}
     ${lines.length ? `<ul class="mg-review">${lines.map((l) => `<li>${l}</li>`).join('')}</ul>` : ''}
-    <button class="btn mg-next" type="button">Fly on</button></div>`;
-  const b = container.querySelector('.mg-next');
-  b.focus({ preventScroll: true });
-  return new Promise((r) => b.addEventListener('click', r, { once: true }));
+    <div class="mg-end-actions"><button class="btn mg-next" type="button">Fly on</button>
+    ${points < max ? '<button class="btn btn-quiet mg-retry" type="button">Try again (best score counts)</button>' : ''}</div></div>`;
+  const next = container.querySelector('.mg-next'), retry = container.querySelector('.mg-retry');
+  next.focus({ preventScroll: true });
+  return new Promise((r) => {
+    next.addEventListener('click', () => r('next'), { once: true });
+    retry?.addEventListener('click', () => r('retry'), { once: true });
+  });
 }
 
 // Runs a mini-game's life cycle around a pure run object:
-//   intro card → play (the game's own view) → end card → onDone.
-// A reload during play ends the game with the points banked so far (refreshing can never be a retry).
-// Skip is offered on the intro and during play, and scores 0.
-export function runGame(container, { run, title, kicker, introText, max, mountPlay, endLines = () => [], endTitle = () => title, onEvent, onDone, confirm }) {
-  const save = () => onEvent?.(run);
-  const done = (skipped = false) => onDone?.({ points: skipped ? 0 : run.banked(), skipped, hints: 0 });
+//   intro card → play (the game's own view) → end card → (Try again → intro …) → onDone.
+// Attempts are unlimited and the best one counts (createAttempts). A reload during play ends that attempt with the
+// points banked so far. Skip is offered on the first attempt only and scores 0; later attempts offer "give up".
+export function runGame(container, { create, snapshot, title, kicker, introText, max, mountPlay, endLines = () => [], endTitle = () => title, onEvent, onDone, confirm }) {
+  const game = createAttempts(create, snapshot);
+  const save = () => onEvent?.(game);
+  const done = (skipped = false) => onDone?.({ points: skipped ? 0 : game.banked(), skipped, hints: 0 });
   let stopPlay = () => {};
 
   async function askSkip() {
+    if (game.attempts() > 1) {
+      const ok = confirm ? await confirm('Give up this attempt?', `It ends now. Your best score so far (${game.best()}) still counts.`, 'Give up') : true;
+      if (!ok || game.run.isDone()) return;
+      stopPlay();
+      game.giveUp();
+      return finish();
+    }
     const ok = confirm ? await confirm('Skip this mini-game?', 'You get 0 points for it, including any already scored, and you cannot come back.', 'Skip it') : true;
-    if (!ok || run.isDone() || run.phase === 'skipped') return;
+    if (!ok || game.run.isDone() || game.run.phase === 'skipped') return;
     stopPlay();
-    run.skip();
+    game.run.skip();
     save();
     done(true);
   }
@@ -110,25 +125,32 @@ export function runGame(container, { run, title, kicker, introText, max, mountPl
   async function finish(note = '') {
     stopPlay();
     save();
-    await endCard(container, { title: endTitle(run), points: run.banked(), max, lines: endLines(run), note });
+    const run = game.run;
+    const choice = await endCard(container, { title: endTitle(run), points: game.lastAttempt(), best: game.banked(), max, attempt: game.attempts(), lines: endLines(run), note });
+    if (choice === 'retry' && game.retry()) { save(); return cycle(); }
     done(false);
   }
 
-  (async () => {
+  async function cycle() {
+    const run = game.run;
     if (run.phase === 'skipped') return done(true);
     if (run.phase === 'done') return finish();
     if (run.phase !== 'intro') {
       run.end?.();
-      return finish('The page was reloaded, so this mini-game ended with the points you had at that moment.');
+      return finish('The page was reloaded, so this attempt ended with the points you had at that moment.');
     }
-    const started = introCard(container, { title, kicker, text: introText, startLabel: 'Start',
-      extra: '<button class="linkish mg-skip" type="button">Skip this mini-game (0 points)</button>' });
-    container.querySelector('.mg-skip').addEventListener('click', askSkip);
+    const again = game.attempts() > 1;
+    const started = introCard(container, { title, kicker: again ? `${kicker}, attempt ${game.attempts()}` : kicker, text: introText, startLabel: again ? 'Start again' : 'Start',
+      extra: again ? `<p class="mg-best">Your best so far: <b>${game.best()}</b>. A better attempt replaces it; a worse one doesn't count.</p><button class="linkish mg-skip" type="button">Keep my best and fly on</button>`
+        : '<button class="linkish mg-skip" type="button">Skip this mini-game (0 points)</button>' });
+    container.querySelector('.mg-skip').addEventListener('click', again ? () => done(false) : askSkip);
     await started;
-    if (run.phase === 'skipped') return;
-    run.start();
+    if (game.run.phase === 'skipped') return;
+    game.run.start();
     save();
-    stopPlay = mountPlay(container, run, { save, finish, askSkip }) ?? (() => {});
-  })();
-  return run;
+    stopPlay = mountPlay(container, game.run, { save, finish, askSkip, attempt: game.attempts() }) ?? (() => {});
+  }
+
+  cycle();
+  return game;
 }

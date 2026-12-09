@@ -71,7 +71,7 @@ button, input { font: inherit; }
 
 .route { position: fixed; z-index: 5; left: 218px; right: 28px; top: 58px; display: flex; align-items: center; height: 18px; }
 .route::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; border-top: 2px dashed rgba(244, 248, 251, .3); }
-.route ol { position: relative; display: flex; justify-content: space-between; width: 100%; margin: 0; padding: 0; list-style: none; }
+.route ol { position: relative; display: flex; justify-content: space-between; align-items: center; width: 100%; margin: 0; padding: 0; list-style: none; }
 .route li { width: 14px; height: 14px; border-radius: 50%; background: var(--night); border: 2px solid rgba(244, 248, 251, .5); transition: background .4s, border-color .4s, scale .4s; }
 .route li.done { background: var(--aurora); border-color: var(--aurora); }
 .route li.part { background: var(--gold); border-color: var(--gold); }
@@ -527,3 +527,5 @@ kbd { font: 600 13px var(--mono); padding: 1px 6px; border-radius: 5px; border: 
 .rl-parts { display: flex; align-items: center; gap: 10px; }
 .rl-parts i { display: inline-block; width: 16px; height: 16px; border-radius: 50%; background: var(--gold); }
 .rl-parts i.game { width: 22px; height: 22px; border-radius: 5px; rotate: 45deg; background: var(--aurora); margin: 0 4px; }
+.mg-best { margin: 0 0 12px; color: var(--ink); }
+.mg-end-actions { display: flex; gap: 12px; flex-wrap: wrap; }

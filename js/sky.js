@@ -25,7 +25,7 @@ function reindeer(x, y) {
   </g>`;
 }
 
-const SLEIGH_SVG = `<svg viewBox="0 0 440 170" aria-hidden="true">
+export const SLEIGH_SVG = `<svg viewBox="0 0 440 170" aria-hidden="true">
   <path d="M168 92 C 220 82, 260 86, 262 86 M168 96 C 240 92, 350 90, 362 86" stroke="#e8d3a8" stroke-width="2" fill="none"/>
   ${reindeer(240, 10)}
   ${reindeer(340, 4)}
@@ -33,15 +33,24 @@ const SLEIGH_SVG = `<svg viewBox="0 0 440 170" aria-hidden="true">
   <path d="M30 44 q18 -16 36 0" stroke="#24603e" stroke-width="5" fill="none"/>
   <rect x="38" y="30" width="22" height="18" rx="3" fill="#ffc65c" transform="rotate(-12 49 39)"/>
   <path d="M38 30 l22 18" stroke="#d6303a" stroke-width="3" transform="rotate(-12 49 39)"/>
-  <circle cx="122" cy="72" r="26" fill="#d6303a"/>
-  <rect x="98" y="78" width="50" height="8" fill="#2a1b12"/>
-  <rect x="118" y="77" width="10" height="10" fill="#ffc65c"/>
-  <circle cx="128" cy="40" r="14" fill="#f5cba7"/>
-  <path d="M114 42 q14 26 30 0 q-6 6 -15 6 q-9 0 -15 -6z" fill="#f4f8fb"/>
-  <path d="M114 36 q6 -24 30 -8 q-4 -16 -22 -14 q-14 4 -8 22z" fill="#d6303a"/>
-  <rect x="112" y="32" width="32" height="7" rx="3.5" fill="#f4f8fb"/>
-  <circle cx="108" cy="16" r="6" fill="#f4f8fb"/>
-  <circle cx="133" cy="40" r="1.8" fill="#2a1b12"/>
+  <!-- Santa: coat, belt, then the head (faces right, the way the sleigh flies) -->
+  <ellipse cx="128" cy="78" rx="30" ry="24" fill="#d6303a"/>
+  <path d="M104 70 q24 10 50 0" stroke="#f4f8fb" stroke-width="5" fill="none" stroke-linecap="round"/>
+  <rect x="100" y="80" width="56" height="8" fill="#2a1b12"/>
+  <rect x="122" y="78.5" width="11" height="11" rx="1.5" fill="none" stroke="#ffc65c" stroke-width="2.5"/>
+  <circle cx="133" cy="42" r="17" fill="#f6c9a4"/>
+  <path d="M115 44 q-3 16 6 24 q6 6 13 6 q8 0 13 -6 q8 -8 5 -24 q-4 8 -10 9 q-8 2 -16 0 q-7 -2 -11 -9z" fill="#f4f8fb"/>
+  <circle cx="117" cy="58" r="5" fill="#f4f8fb"/><circle cx="150" cy="57" r="5" fill="#f4f8fb"/>
+  <circle cx="124" cy="47" r="3.6" fill="#f29a9a" opacity=".75"/><circle cx="145" cy="47" r="3.6" fill="#f29a9a" opacity=".75"/>
+  <path d="M137 52 q-5 -3 -10 0 q-4 3 -8 0 q3 6 9 4 q3 -1 4 -3 q1 2 4 3 q6 2 9 -4 q-4 3 -8 0z" fill="#ffffff"/>
+  <circle cx="137" cy="48" r="3.4" fill="#e9837f"/>
+  <ellipse cx="130" cy="40" rx="2" ry="2.6" fill="#2a1b12"/><ellipse cx="142" cy="40" rx="2" ry="2.6" fill="#2a1b12"/>
+  <circle cx="130.7" cy="39.2" r=".7" fill="#fff"/><circle cx="142.7" cy="39.2" r=".7" fill="#fff"/>
+  <path d="M126.5 35 q3.5 -2.5 7 0 M138.5 35 q3.5 -2.5 7 0" stroke="#f4f8fb" stroke-width="2" fill="none" stroke-linecap="round"/>
+  <path d="M117 31 q4 -22 26 -21 q12 2 9 20 z" fill="#d6303a"/>
+  <path d="M120 14 q-8 0 -14 9" stroke="#d6303a" stroke-width="9" stroke-linecap="round" fill="none"/>
+  <circle cx="104" cy="26" r="6" fill="#f4f8fb"/>
+  <rect x="114" y="27" width="41" height="8" rx="4" fill="#f4f8fb"/>
   <path d="M140 66 q14 8 28 26" stroke="#d6303a" stroke-width="9" stroke-linecap="round" fill="none"/>
   <circle cx="168" cy="92" r="5" fill="#f5cba7"/>
   <path d="M14 80 C 8 128, 34 134, 70 134 L 166 134 C 182 132, 188 118, 184 98 L 176 80 Z" fill="#b8232c"/>
