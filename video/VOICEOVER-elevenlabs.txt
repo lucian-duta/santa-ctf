@@ -30,7 +30,7 @@ Leg three gets technical. Here you build a firewall: choose the rules, put them 
 
 <break time="3.0s" />
 
-Between the legs are four mini-games. Firewall rush: allow or block every packet before it hits the wall. DDoS defence: read the traffic and place the right protection before each wave. Network zones: put every device in the right segment. And the finale: a ransomware attack, where every decision counts. Not happy with your score? Try again. Only your best attempt counts.
+Between the legs are four mini-games. Firewall rush: allow or block every packet before it hits the wall. DDoS defence: read the traffic and place the right protection before each wave. Network zones: put every device in the right segment. And the finale: a ransomware attack, where every decision counts. Each one opens with its rules, so take the time to read them. Not happy with your score? Try again. Only your best attempt counts.
 
 <break time="3.0s" />
 

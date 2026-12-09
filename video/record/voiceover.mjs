@@ -2,14 +2,15 @@
 //
 //   node record/voiceover.mjs script            writes VOICEOVER-elevenlabs.txt: the whole script in one block,
 //                                               with a 3-second pause tag between scenes, ready to paste
-//   node record/voiceover.mjs split full.mp3    cuts one recording into public/voiceover/s01.mp3 … s11.mp3
-//                                               at the 10 longest pauses
+//   node record/voiceover.mjs split a.mp3 [b.mp3] cuts the recording (or its parts, in order) into
+//                                               public/voiceover/s01.mp3 … s11.mp3 at the 10 longest pauses
 //
 // The scene text always comes from VOICEOVER.md, so edit the script there and re-run `script`.
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
+import { tmpdir } from 'node:os';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PAUSE = '<break time="3.0s" />';
@@ -32,38 +33,61 @@ function writeScript() {
   console.log(`Wrote ${file}: ${list.length} scenes, ${list.length - 1} pauses.`);
 }
 
-function split(input) {
-  if (!input) throw new Error('Usage: node record/voiceover.mjs split <recording.mp3>');
+function split(inputs) {
+  if (!inputs.length) throw new Error('Usage: node record/voiceover.mjs split <recording.mp3> [part2.mp3 …]');
   const list = scenes();
-  const need = list.length - 1;
-  const ff = (args) => execFileSync('ffmpeg', ['-hide_banner', '-y', ...args], { stdio: ['ignore', 'pipe', 'pipe'] });
-  const duration = Number(execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', input]).toString());
+  const ff = (args) => execFileSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', ...args], { stdio: ['ignore', 'pipe', 'pipe'] });
+  const probe = (f) => Number(execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', f]).toString());
 
-  // Find silences of at least 1.2s, then keep the `need` longest ones: those are the scene breaks.
-  const stderr = execFileSync('sh', ['-c', 'ffmpeg -hide_banner -i "$1" -af silencedetect=noise=-38dB:d=1.2 -f null - 2>&1', 'sh', input], { encoding: 'utf8' });
-  const starts = [...stderr.matchAll(/silence_start: ([\d.]+)/g)].map((m) => Number(m[1]));
-  const ends = [...stderr.matchAll(/silence_end: ([\d.]+) \| silence_duration: ([\d.]+)/g)].map((m) => ({ end: Number(m[1]), dur: Number(m[2]) }));
-  const gaps = ends.map((e, i) => ({ start: starts[i], end: e.end, dur: e.dur }))
-    .filter((g) => g.start > 0.3 && g.end < duration - 0.3);   // not the silence at the very start or end
-  if (gaps.length < need) {
-    throw new Error(`Found only ${gaps.length} pauses but need ${need}. Check every scene break has its pause (3 seconds).`);
+  // Several parts (e.g. ElevenLabs v3 in two halves): join them with a second of silence in between.
+  let input = inputs[0];
+  if (inputs.length > 1) {
+    input = path.join(tmpdir(), `voiceover-joined-${process.pid}.wav`);
+    const args = inputs.flatMap((f) => ['-i', f]);
+    const chain = inputs.map((_, i) => `[${i}:a]aresample=44100,aformat=channel_layouts=mono,apad=pad_dur=1[a${i}]`).join(';');
+    ff([...args, '-filter_complex', `${chain};${inputs.map((_, i) => `[a${i}]`).join('')}concat=n=${inputs.length}:v=0:a=1[out]`, '-map', '[out]', input]);
   }
-  const breaks = gaps.sort((a, b) => b.dur - a.dur).slice(0, need).sort((a, b) => a.start - b.start);
+  const duration = probe(input);
 
-  // Cut each scene with half a second of the pause kept at either end.
+  // Every pause of 1.2 seconds or more is a candidate scene break.
+  const log = execFileSync('sh', ['-c', 'ffmpeg -hide_banner -i "$1" -af silencedetect=noise=-38dB:d=1.2 -f null - 2>&1', 'sh', input], { encoding: 'utf8' });
+  const starts = [...log.matchAll(/silence_start: ([\d.]+)/g)].map((m) => Number(m[1]));
+  const gaps = [...log.matchAll(/silence_end: ([\d.]+) \| silence_duration: ([\d.]+)/g)]
+    .map((m, i) => ({ start: starts[i], end: Number(m[1]), dur: Number(m[2]) }))
+    .filter((g) => g.start > 0.3 && g.end < duration - 0.3);
+
+  // A recording made from VOICEOVER-elevenlabs.txt has a 3-second pause at every scene break, far longer than any
+  // pause inside a scene, so the breaks are simply the 10 longest pauses. Without those (e.g. ElevenLabs v3, which
+  // ignores break tags) there is no reliable way to tell a scene break from a dramatic pause: stop and say so.
+  const size = list.map((s) => s.text.length);
+  const total = size.reduce((a, b) => a + b, 0);
+  const longest = [...gaps].sort((a, b) => b.dur - a.dur);
+  const need = list.length - 1;
+  if (longest.length < need || longest[need - 1].dur < 1.8) {
+    throw new Error(`Found ${longest.filter((g) => g.dur >= 1.8).length} long pauses but need ${need}. This recording has no clear pause `
+      + 'between every scene (ElevenLabs v3 ignores the pause tags). Use Multilingual v2 with VOICEOVER-elevenlabs.txt, or generate '
+      + 'one file per scene from elevenlabs-v3/scenes.txt.');
+  }
+  const breaks = longest.slice(0, need).sort((a, b) => a.start - b.start);
+
+  // Cut each scene with up to half a second of its pauses kept at either end.
   const outDir = path.join(root, 'public', 'voiceover');
   mkdirSync(outDir, { recursive: true });
-  const bounds = [0, ...breaks.flatMap((g) => [g.start, g.end]), duration];
+  const warn = [];
   for (const [i, s] of list.entries()) {
-    const from = Math.max(0, bounds[i * 2] - (i ? 0.5 : 0));
-    const to = Math.min(duration, bounds[i * 2 + 1] + 0.5);
+    const from = i ? Math.max(breaks[i - 1].start, breaks[i - 1].end - 0.5) : 0;
+    const to = i < breaks.length ? Math.min(breaks[i].end, breaks[i].start + 0.5) : duration;
     ff(['-i', input, '-ss', from.toFixed(3), '-to', to.toFixed(3), '-ac', '1', '-c:a', 'libmp3lame', '-q:a', '2', path.join(outDir, `${s.name}.mp3`)]);
-    console.log(`${s.name}.mp3  ${(to - from).toFixed(1)}s   "${s.text.slice(0, 50)}…"`);
+    const expected = (size[i] / total) * duration, ratio = (to - from) / expected;
+    if (ratio < 0.6 || ratio > 1.6) warn.push(s.name);
+    console.log(`${s.name}.mp3  ${(to - from).toFixed(1)}s (expected about ${expected.toFixed(1)}s)  "${s.text.slice(0, 45)}…"`);
   }
-  console.log(`\nDone: ${list.length} files in ${outDir}. Play a couple to check each starts with the right words.`);
+  console.log(`\nDone: ${list.length} files in ${outDir}.`);
+  if (warn.length) console.log(`Check these by ear, their length looks off: ${warn.join(', ')}`);
+  else console.log('Every length looks right. Still play a couple to check each starts with the right words.');
 }
 
-const [cmd, arg] = process.argv.slice(2);
+const [cmd, ...args] = process.argv.slice(2);
 if (cmd === 'script') writeScript();
-else if (cmd === 'split') split(arg);
+else if (cmd === 'split') split(args);
 else console.log('Usage: node record/voiceover.mjs script | split <recording.mp3>');

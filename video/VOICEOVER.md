@@ -3,17 +3,21 @@
 Record **one file per scene**, named exactly as shown (`s01.mp3` … `s11.mp3`), and put them in `video/public/voiceover/`.
 Each scene in the video stretches or shrinks to fit your recording, so read at a natural pace. There is no need to hit a time.
 
-## Using ElevenLabs (one paste, one file)
+## Using ElevenLabs
 
-1. Run `node record/voiceover.mjs script` (already done once). It writes **`VOICEOVER-elevenlabs.txt`**: the whole script with a
-   `<break time="3.0s" />` pause between scenes.
-2. Paste the whole file into ElevenLabs Text to Speech. Use a model that supports break tags (**Eleven Multilingual v2**, Flash or
-   Turbo; v3 does not read them). Download the MP3.
-3. Run `node record/voiceover.mjs split ~/Downloads/<your-file>.mp3`. It cuts the recording at the 10 longest pauses into
-   `public/voiceover/s01.mp3` … `s11.mp3`.
-4. Play a couple of the files to check each starts with the right words, then re-render.
+**Option A: with emotion tags ([excited], [whispers], [chuckles] …), model Eleven v3.**
+v3 ignores pause tags, so a one-take recording can't be split reliably. Generate one scene at a time instead:
+open **`elevenlabs-v3/scenes.txt`**, paste the text under each heading, generate, and save the download under that
+heading's name (`s01.mp3` … `s11.mp3`) in `public/voiceover/`. Use the same voice and settings for all 11.
 
-If you change any scene text below, run step 1 again so the paste file matches.
+**Option B: one paste, no emotion tags, model Eleven Multilingual v2 (or Flash/Turbo).**
+1. Paste the whole of **`VOICEOVER-elevenlabs.txt`**. It has a `<break time="3.0s" />` pause between scenes.
+2. Download the MP3, then run `node record/voiceover.mjs split ~/Downloads/<your-file>.mp3`. It cuts the recording at
+   the 10 three-second pauses into `public/voiceover/s01.mp3` … `s11.mp3` (and refuses, rather than guessing, if the
+   pauses aren't there).
+
+If you change any scene text below, run `node record/voiceover.mjs script` so the Option B file matches, and edit
+`elevenlabs-v3/scenes.txt` by hand.
 
 ## Recording yourself
 
@@ -57,7 +61,7 @@ Tips:
 
 ## s09.mp3: The mini-games
 
-> Between the legs are four mini-games. Firewall rush: allow or block every packet before it hits the wall. DDoS defence: read the traffic and place the right protection before each wave. Network zones: put every device in the right segment. And the finale: a ransomware attack, where every decision counts. Not happy with your score? Try again. Only your best attempt counts.
+> Between the legs are four mini-games. Firewall rush: allow or block every packet before it hits the wall. DDoS defence: read the traffic and place the right protection before each wave. Network zones: put every device in the right segment. And the finale: a ransomware attack, where every decision counts. Each one opens with its rules, so take the time to read them. Not happy with your score? Try again. Only your best attempt counts.
 
 ## s10.mp3: Scoring and finishing
 
