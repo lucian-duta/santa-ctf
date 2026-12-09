@@ -10,3 +10,5 @@ out
 public/footage/
 public/voiceover/*.mp3
 /ElevenLabs_*.mp3
+/audiopizza_*.mp3
+public/music/*.mp3
