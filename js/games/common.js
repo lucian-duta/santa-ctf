@@ -76,6 +76,10 @@ export function pickPlace(root, { sources, targets, onPlace }) {
 // A card over the stage that explains a mini-game. Resolves when the team clicks start.
 export const READ_SECONDS = 15;
 
+// The second click of a double-click (detail 2+) lands on whatever replaced the button that was clicked: on a card or
+// panel that just appeared it must not count as a choice. A single click or a key press (detail 0/1) always counts.
+export const secondClick = (e) => e.detail > 1;
+
 // The intro card. On a first attempt Start stays locked for `readSeconds` so teams read the rules first (and a
 // double-click or Enter carried over from the previous screen can't start the game unseen). Skip is never locked.
 export function introCard(container, { title, kicker, text, startLabel = 'Start', extra = '', readSeconds = 0 }) {
@@ -93,7 +97,7 @@ export function introCard(container, { title, kicker, text, startLabel = 'Start'
     setTimeout(lock, 1000);
   };
   lock();
-  return new Promise((r) => b.addEventListener('click', () => { if (!b.disabled) r(); }));
+  return new Promise((r) => b.addEventListener('click', (e) => { if (!b.disabled && !secondClick(e)) r(); }));
 }
 
 // The result card at the end of a mini-game. Resolves 'next' (Fly on) or 'retry' (Try again).
@@ -108,8 +112,8 @@ export function endCard(container, { title, points, best, max, attempt = 1, line
   const next = container.querySelector('.mg-next'), retry = container.querySelector('.mg-retry');
   next.focus({ preventScroll: true });
   return new Promise((r) => {
-    next.addEventListener('click', () => r('next'), { once: true });
-    retry?.addEventListener('click', () => r('retry'), { once: true });
+    next.addEventListener('click', (e) => { if (!secondClick(e)) r('next'); });
+    retry?.addEventListener('click', (e) => { if (!secondClick(e)) r('retry'); });
   });
 }
 
@@ -117,7 +121,7 @@ export function endCard(container, { title, points, best, max, attempt = 1, line
 //   intro card → play (the game's own view) → end card → (Try again → intro …) → onDone.
 // Attempts are unlimited and the best one counts (createAttempts). A reload during play ends that attempt with the
 // points banked so far. Skip is offered on the first attempt only and scores 0; later attempts offer "give up".
-export function runGame(container, { create, snapshot, title, kicker, introText, max, mountPlay, endLines = () => [], endTitle = () => title, onEvent, onDone, confirm }) {
+export function runGame(container, { create, snapshot, title, kicker, introText, max, mountPlay, endLines = () => [], endTitle = () => title, spoilers = false, onEvent, onDone, confirm }) {
   const game = createAttempts(create, snapshot);
   let detached = false;   // the team flew to another part: never touch the stage again
   const save = () => { if (!detached) onEvent?.(game); };
@@ -146,7 +150,11 @@ export function runGame(container, { create, snapshot, title, kicker, introText,
     stopPlay();
     save();
     const run = game.run;
-    const choice = await endCard(container, { title: endTitle(run), points: game.lastAttempt(), best: game.banked(), max, attempt: game.attempts(), lines: endLines(run), note });
+    // Where the end lines are the answers, keep them back while a retry is still worth taking: otherwise one retry
+    // is a free 100%. They are shown once full marks are reached, and in the route marker's review after flying on.
+    const hide = spoilers && game.lastAttempt() < max;
+    const shownNote = hide ? [note, 'The right answers are shown after you fly on: click this mini-game on the route to review them.'].filter(Boolean).join(' ') : note;
+    const choice = await endCard(container, { title: endTitle(run), points: game.lastAttempt(), best: game.banked(), max, attempt: game.attempts(), lines: hide ? [] : endLines(run), note: shownNote });
     if (detached) return;
     if (choice === 'retry' && game.retry()) { save(); return cycle(); }
     done(false);
@@ -164,7 +172,7 @@ export function runGame(container, { create, snapshot, title, kicker, introText,
     const started = introCard(container, { title, kicker: again ? `${kicker}, attempt ${game.attempts()}` : kicker, text: introText, startLabel: again ? 'Start again' : 'Start', readSeconds: again ? 0 : READ_SECONDS,
       extra: again ? `<p class="mg-best">Your best so far: <b>${game.best()}</b>. A better attempt replaces it; a worse one doesn't count.</p><button class="linkish mg-skip" type="button">Keep my best and fly on</button>`
         : '<button class="linkish mg-skip" type="button">Skip this mini-game (0 points)</button>' });
-    container.querySelector('.mg-skip').addEventListener('click', again ? () => done(false) : askSkip);
+    container.querySelector('.mg-skip').addEventListener('click', (e) => { if (!secondClick(e)) (again ? done(false) : askSkip()); });
     await started;
     if (detached || game.run.phase === 'skipped') return;
     game.run.start();

@@ -10,7 +10,7 @@ export const LEG1 = [
     art: win('Mail · Inbox', `
       <div class="sc-mail">
         <div class="sc-mail-head">
-          <div class="sc-mail-subj" ${D}>Urgent: your sleigh password expires today</div>
+          <div class="sc-mail-subj">Urgent: your sleigh password expires today</div>
           <div class="sc-mail-from" ${P}><b>North Pole IT Service Desk</b> &lt;it-support@northpo1e-helpdesk.xyz&gt;</div>
           <div class="sc-mail-to" ${D}>To: santa@northpole.np</div>
           <div class="sc-mail-date" ${D}>23 Dec, 06:12</div>
@@ -20,8 +20,8 @@ export const LEG1 = [
         <p>Kind regards,<br>IT Service Desk</p>
       </div>`),
     fix: { question: 'What should Santa do with this email?',
-      options: ['Reply with his password so he does not get locked out', 'Forward it to all the elves as a warning', 'Report it as phishing and delete it, without replying', 'Ask the sender to call him first'], answer: 2 },
-    why: 'The sender domain is "northpo1e" with a number one, on a .xyz address. Attackers register look-alike domains and add urgency so you act before you check.',
+      options: ["Click the link but don't type anything, just to see where it goes", 'Report it as phishing and delete it, without replying or clicking', 'Reply and ask North Pole IT to confirm the email is genuine', 'Forward it to all the elves so they know to watch out for it'], answer: 1 },
+    why: 'The sender domain is "northpo1e" with a number one, on a .xyz address: typosquatting a look-alike domain to impersonate a brand. Attackers add urgency so you act before you check. Report it so IT can block it for everyone.',
     answerKey: 'Spot the look-alike sender northpo1e-helpdesk.xyz. Fix: report as phishing, never reply with credentials.',
   }),
   stop({
@@ -37,8 +37,8 @@ export const LEG1 = [
       <g ${P}><rect x="300" y="290" width="70" height="26" rx="5" fill="#2a2f3a"/><rect x="370" y="296" width="20" height="14" fill="#c9ced6"/><path d="M335 290 l-20 -38" stroke="#e7e1d4" stroke-width="2"/><g transform="rotate(-8 300 240)"><rect x="250" y="222" width="150" height="34" rx="4" fill="#fffbe9"/><text x="260" y="244" font-size="12" font-family="Arial" fill="#c0262d" font-weight="700">NAUGHTY LIST 2026</text></g></g>
     </svg>`,
     fix: { question: 'What should the elf do with it?',
-      options: ["Plug it into Santa's laptop to find out who owns it", 'Hand it to the IT security team without plugging it in', 'Try it in an old spare PC first', 'Keep it as a spare drive'], answer: 1 },
-    why: 'Dropping tempting USB sticks is a real attack called baiting. One plug-in can run malware automatically, so unknown media goes to IT unopened.',
+      options: ["Plug it into Santa's laptop with antivirus running to see who owns it", 'Try it on an old spare PC first, just to see what is on it', 'Hand it to the IT security team without plugging it in anywhere', 'Format it first, then keep it as a spare drive for the workshop'], answer: 2 },
+    why: 'Dropping tempting USB sticks is a real attack called baiting. A stick can pretend to be a keyboard and type commands the moment it is plugged in, or carry malware someone opens out of curiosity, so unknown media goes to IT unopened.',
     answerKey: 'Spot the labelled USB stick. Fix: give it to IT, never plug it in.',
   }),
   stop({
@@ -54,13 +54,13 @@ export const LEG1 = [
       <g ${P}><circle cx="362" cy="180" r="24" fill="#c7d9a1"/><path d="M332 182 q30 -70 60 0 z" fill="#4a5a2a"/><rect x="340" y="204" width="44" height="80" rx="12" fill="#4a5a2a"/><rect x="345" y="284" width="12" height="18" fill="#222"/><rect x="367" y="284" width="12" height="18" fill="#222"/><circle cx="354" cy="182" r="3" fill="#111"/><circle cx="370" cy="182" r="3" fill="#111"/></g>
     </svg>`,
     fix: { question: 'What would stop this from happening?',
-      options: ['A bigger "Staff only" sign', 'Prop the door open so the camera sees more', 'Switch the badge reader off during busy hours', 'One person per badge swipe, and staff politely challenge anyone following'], answer: 3 },
-    why: 'Tailgating is walking in behind someone who badged in. Badge readers only work if each person swipes and staff challenge anyone without a badge.',
+      options: ['Put up a bigger "Badge holders only" sign right next to the door', 'One person per badge swipe, and staff politely challenge anyone following', 'Add a second camera so the guard can check who came in afterwards', 'Let elves sign their guests in later, as long as they vouch for them'], answer: 1 },
+    why: 'Tailgating is walking in behind someone who badged in. Badge readers only work if each person swipes and staff challenge anyone without a badge. An access control vestibule (mantrap) enforces one person at a time.',
     answerKey: 'Spot the hooded stranger following the elf. Fix: one swipe per person, challenge followers.',
   }),
   stop({
     id: 's04', leg: 1, problems: [{ id: 'p' }], hints: ['Look at the edges of the monitor.'], title: "Elf Pepper's desk", domain: '4', objective: '4.6', topic: 'Identity and access management (passwords and MFA)',
-    prompt: "Elf Pepper's desk. Click the security slip.",
+    prompt: 'Elf Pepper is on a break. Click the security mistake on this desk.',
     art: `<svg class="sc-svg" viewBox="0 0 640 360" role="img" aria-label="Elf desk">
       <rect width="640" height="360" fill="#d7e3ea"/><rect y="250" width="640" height="110" fill="#9c6b43"/>
       <rect x="200" y="70" width="240" height="160" rx="10" fill="#2b2f36"/><rect x="212" y="82" width="216" height="134" fill="#4e7fa3"/><rect x="300" y="230" width="40" height="25" fill="#2b2f36"/>
@@ -71,13 +71,13 @@ export const LEG1 = [
       <g ${D}><rect x="70" y="40" width="90" height="100" fill="#fff"/><rect x="70" y="40" width="90" height="24" fill="#c0262d"/><text x="88" y="114" font-family="Georgia" font-size="40" fill="#333">23</text></g>
     </svg>`,
     fix: { question: "What's the better habit?",
-      options: ['Use a password manager and turn on multi-factor authentication', 'Hide the note under the keyboard instead', 'Pick a shorter password that is easier to remember', 'Share one password with the whole team'], answer: 0 },
+      options: ['Move the note into a locked drawer and change the password monthly', 'Switch to a 16-character password and keep the note out of sight', 'Use a password manager and turn on multi-factor authentication', 'Save the password in a notes file on the desktop instead of paper'], answer: 2 },
     why: 'Anyone walking past can read a sticky note. A password manager remembers strong passwords for you, and MFA means a stolen password alone is not enough.',
     answerKey: 'Spot the sticky note with the password. Fix: password manager plus MFA.',
   }),
   stop({
     id: 's05', leg: 1, problems: [{ id: 'p' }], hints: ["What would a passer-by be able to do on Santa's desk right now?"], title: "Santa's office", domain: '5', objective: '5.6', topic: 'Security awareness (clean desk and screen locking)',
-    prompt: 'Santa popped out for cookies. Click what he left behind.',
+    prompt: 'Santa popped out for cookies. Click the security risk he left behind.',
     art: `<svg class="sc-svg" viewBox="0 0 640 360" role="img" aria-label="Santa's office">
       <rect width="640" height="360" fill="#3c2a4d"/><rect y="240" width="640" height="120" fill="#7b4f2c"/>
       <g ${D}><rect x="440" y="40" width="150" height="120" fill="#1b2f4a" stroke="#e8d5a9" stroke-width="8"/><path d="M515 40v120M440 100h150" stroke="#e8d5a9" stroke-width="5"/><circle cx="470" cy="70" r="3" fill="#fff"/><circle cx="560" cy="130" r="2" fill="#fff"/><circle cx="540" cy="62" r="2" fill="#fff"/></g>
@@ -86,7 +86,7 @@ export const LEG1 = [
       <g ${D}><ellipse cx="530" cy="250" rx="55" ry="12" fill="#e9eef2"/><circle cx="510" cy="242" r="13" fill="#c98b4a"/><circle cx="540" cy="244" r="13" fill="#c98b4a"/><circle cx="525" cy="234" r="13" fill="#d89a58"/></g>
     </svg>`,
     fix: { question: 'What should Santa do next time?',
-      options: ['Turn the screen brightness down', 'Close the lid halfway', 'Lock the screen every time he steps away (Windows key + L)', 'Ask an elf to keep an eye on it'], answer: 2 },
+      options: ['Lock the screen every time he steps away (Windows key + L)', 'Set the screen to lock by itself after 30 minutes of no use', 'Close the office door behind him whenever he goes out', 'Turn the screen away from the window so nobody can see it'], answer: 0 },
     why: 'An unlocked, logged-in admin session lets anyone act as Santa. Locking the screen takes one second and is a core habit taught in security awareness training.',
     answerKey: 'Spot the unlocked laptop logged in as santa. Fix: lock the screen when away.',
   }),

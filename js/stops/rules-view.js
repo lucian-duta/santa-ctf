@@ -32,7 +32,7 @@ export function renderRules(container, stop, opts = {}) {
         <ol class="hint-list" aria-label="Hints"></ol>
         <div class="stop-tools">
           <button class="linkish hint-btn" type="button"></button>
-          ${scored ? '<button class="linkish skip-btn" type="button">Skip this stop (0 points)</button>' : ''}
+          ${scored ? '<button class="linkish skip-btn" type="button">Skip (0 points)</button>' : ''}
         </div>
       </aside>
     </article>`;
@@ -58,7 +58,7 @@ export function renderRules(container, stop, opts = {}) {
     $('.rb-test').textContent = left === 3 ? 'Test (free)' : left ? `Test (−50, ${left} left)` : 'No tests left';
     $('.rb-test').disabled = !open || !left;
     $('.rb-submit').disabled = !open;
-    $('.hint-btn').textContent = run.hintsUsed() < stop.hints.length ? `Hint (−25% of this stop), ${stop.hints.length - run.hintsUsed()} left` : 'No hints left';
+    $('.hint-btn').textContent = run.hintsUsed() < stop.hints.length ? `Hint (−25%), ${stop.hints.length - run.hintsUsed()} left` : 'No hints left';
     $('.hint-btn').disabled = !open || run.hintsUsed() >= stop.hints.length;
     $('.hint-list').innerHTML = run.hintTexts().map((h) => `<li>${esc(h)}</li>`).join('');
     const sk = $('.skip-btn'); if (sk) sk.hidden = !open;

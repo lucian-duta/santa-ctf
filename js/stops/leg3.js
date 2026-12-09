@@ -9,10 +9,10 @@ function accessLog() {
   const ips = ['10.0.0.23', '192.0.2.14', '198.51.100.40', '203.0.113.9', '192.0.2.77'];
   const lines = [];
   for (let i = 0; i < 40; i++) {
-    const t = `23/Dec/2026:22:${String(10 + Math.floor(i / 3)).padStart(2, '0')}:${String((i * 17) % 60).padStart(2, '0')}`;
+    const t = `23/Dec/2026:22:${String(10 + Math.floor(i / 3)).padStart(2, '0')}:${String((i % 3) * 19 + 2).padStart(2, '0')}`;   // three requests a minute, in order
     let text, id = 'decoy';
     if (i === 17) { text = `203.0.113.66 - - [${t}] "GET /search?q=1%27%20UNION%20SELECT%20username,password%20FROM%20users-- HTTP/1.1" 500 1893`; id = 'union'; }
-    else if (i === 29) { text = `203.0.113.66 - - [${t}] "POST /login user=admin%27%20OR%20%271%27=%271&amp;pass=x HTTP/1.1" 302 0`; id = 'login'; }
+    else if (i === 29) { text = `203.0.113.66 - - [${t}] "GET /login?user=admin%27%20OR%20%271%27=%271&amp;pass=x HTTP/1.1" 302 0`; id = 'login'; }
     else if (i === 8) text = `192.0.2.200 - - [${t}] "GET /wp-login.php HTTP/1.1" 404 512`;
     else {
       const p = pages[rnd(pages.length)];
@@ -37,7 +37,7 @@ export const LEG3 = [
       ${win('toyshop.northpole.np/search?q=1\'...', `
         <div class="sc-errpage">
           <h4 ${D}>500 Internal Server Error</h4>
-          <pre class="sc-mono" ${hot('stack')}>SQLSyntaxErrorException: You have an error in your SQL syntax near ''1'' UNION SELECT' at line 1
+          <pre class="sc-mono" ${hot('stack')}>SQLSyntaxErrorException: You have an error in your SQL syntax; check the manual that corresponds to your MySQL server version for the right syntax to use near '--%'' at line 1
   at db.query (/srv/toyshop/lib/db.js:88)  MySQL 5.5.62-0ubuntu0.14.04.1
   query: SELECT * FROM toys WHERE name LIKE '%1' UNION SELECT username,password FROM users--%'</pre>
           <a ${D}>Back to the toy shop</a>

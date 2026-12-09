@@ -12,7 +12,7 @@ export function mountFilter(host) {
     const q = input.value.trim().toLowerCase();
     let shown = 0;
     for (const l of lines) { const on = !q || l.textContent.toLowerCase().includes(q); l.hidden = !on; if (on) shown++; }
-    count.textContent = `${shown} of ${lines.length} lines`;
+    count.textContent = shown ? `${shown} of ${lines.length} lines` : `No lines match "${input.value.trim()}"`;
   };
   input.addEventListener('input', apply);
   apply();
@@ -23,7 +23,8 @@ export function decode(kind, text) {
   const t = text.trim();
   let bytes;
   if (kind === 'base64') {
-    const std = t.replace(/-/g, '+').replace(/_/g, '/').replace(/\s+/g, '');
+    // People paste the whole header: "Authorization: Basic c2Fu…". Keep just the encoded part.
+    const std = t.replace(/^(authorization:\s*)?basic\s+/i, '').replace(/-/g, '+').replace(/_/g, '/').replace(/\s+/g, '');
     if (!/^[A-Za-z0-9+/]*={0,2}$/.test(std) || std.length % 4 === 1) throw new Error('Not valid Base64');
     bytes = Uint8Array.from(atob(std + '='.repeat((4 - (std.length % 4)) % 4)), (c) => c.charCodeAt(0));
   } else {

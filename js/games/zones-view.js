@@ -10,8 +10,8 @@ export function playZones(container, { snapshot, confirm, onEvent, onDone }) {
       <ul><li><b>Part 1:</b> drag each of the 10 devices into the right zone, then click <b>Check</b>. Right first time: +25 each. Wrong ones are flagged and you get one more go at them (+10 each).</li>
       <li><b>Part 2:</b> decide whether each of 6 connections should be allowed or denied: +25 each.</li></ul>`,
     endTitle: (r) => (r.banked() === MAX_POINTS ? 'Perfectly segmented' : 'Network segmented'),
-    endLines: () => ZONES.flows.map((f) => `${esc(f.from)} → ${esc(f.to)}: <b>${f.allow ? 'allow' : 'deny'}</b>. ${esc(f.why)}`),
-    mountPlay,
+    endLines: () => ZONES.devices.map((d) => `${d.icon} ${esc(d.label)}: <b>${esc(ZONES.zones.find((z) => z.id === d.zone).label)}</b>`).concat(ZONES.flows.map((f) => `${esc(f.from)} → ${esc(f.to)}: <b>${f.allow ? 'allow' : 'deny'}</b>. ${esc(f.why)}`)),
+    mountPlay, spoilers: true,
   });
 }
 
@@ -93,7 +93,7 @@ function mountPlay(container, run, { save, finish, askSkip, attempt = 1 }) {
       if (!res) return;
       msg = res.wrong.length && run.part() === 1
         ? `${res.right} right (+${res.points}). ${res.wrong.length === 1 ? 'The device flagged in red is' : `The ${res.wrong.length} devices flagged in red are`} in the wrong zone: move ${res.wrong.length === 1 ? 'it' : 'them'} and check again.`
-        : `Placement done (+${res.points}). Now decide the connections.`;
+        : `Placement done (+${res.points}).${res.wrong.length ? ` Still wrong: ${res.wrong.map((id) => { const d = ZONES.devices.find((x) => x.id === id); return `${d.label} belongs in ${ZONES.zones.find((z) => z.id === d.zone).label}`; }).join('; ')}.` : ''} Now decide the connections.`;
     } else {
       if (!run.checkFlows()) return;
     }

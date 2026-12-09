@@ -13,7 +13,7 @@ export function playDdos(container, { snapshot, confirm, onEvent, onDone }) {
       <p>You get <b>2 minutes to plan</b> before each wave, or click <b>Start wave now</b> when you're ready. You can move or remove cards (full refund) between waves. Drag a card onto a slot, or click a card and then a slot.</p>`,
     endTitle: (r) => (r.serverDown() ? 'The website went down' : r.health() === 100 ? 'Not a single request got through' : 'The website survived'),
     endLines: (r) => r.results().map((w) => `Wave ${w.wave} (${esc(DDOS.waves[w.wave - 1].kind.toUpperCase())}): ${w.stopped ? 'stopped' : 'got through'}, +${w.points}. Stopped by: <b>${esc(Object.values(DDOS.cards).find((c) => c.stops === w.wave).label)}</b>`),
-    mountPlay,
+    mountPlay, spoilers: true,
   });
 }
 
@@ -49,7 +49,9 @@ function mountPlay(container, run, { save, finish, askSkip, attempt = 1 }) {
       $('.dd-wave').textContent = run.isDone() ? 'All waves over' : `${w.name} of ${DDOS.waves.length}${plan ? ', planning' : ', under attack'}`;
       $('.dd-coins').textContent = run.coins();
       $('.dd-score').textContent = run.banked();
-      $('.dd-monitor').innerHTML = `<h4>Traffic monitor: ${esc(w.name)}</h4><ul>${w.monitor.map((m) => `<li>${esc(m)}</li>`).join('')}</ul>
+      const prev = plan ? run.results().at(-1) : null;   // how the last wave went, so planning starts from feedback
+      const lastLine = prev ? `<p class="dd-last ${prev.stopped ? 'good' : 'bad'}">Wave ${prev.wave}: ${prev.stopped ? `stopped. +${prev.points}` : 'got through. The server lost 35 health.'}</p>` : '';
+      $('.dd-monitor').innerHTML = `${lastLine}<h4>Traffic monitor: ${esc(w.name)}</h4><ul>${w.monitor.map((m) => `<li>${esc(m)}</li>`).join('')}</ul>
         ${plan ? '<p class="dd-plan">Wave starts in <b class="dd-count"></b></p><button class="btn dd-go" type="button">Start wave now</button>' : `<p class="dd-plan">${run.waveStopped() ? 'Your defences are holding.' : 'Traffic is reaching the server!'}</p>`}`;
       for (const sl of SLOTS) {
         const card = slots[sl.id], el = container.querySelector(`.dd-slot[data-slot="${sl.id}"] .dd-slot-card`);
@@ -79,7 +81,7 @@ function mountPlay(container, run, { save, finish, askSkip, attempt = 1 }) {
     if (run.phase !== 'wave') { parts = []; return; }
     const w = run.monitor(), colour = COLOURS[w.kind];
     const pr = $('.dd-path').getBoundingClientRect();
-    const xOf = (el) => el.getBoundingClientRect().left - pr.left + el.offsetWidth / 2;
+    const xOf = (el) => el.getBoundingClientRect().left - pr.left;   // traffic stops at the slot's edge, not over its text
     const slots = run.slots();
     const stopSlot = SLOTS.find((s) => slots[s.id] && DDOS.cards[slots[s.id]].stops === run.wave() + 1);
     const stopX = stopSlot ? xOf(container.querySelector(`.dd-slot[data-slot="${stopSlot.id}"]`)) : xOf($('.dd-server'));
@@ -104,7 +106,7 @@ function mountPlay(container, run, { save, finish, askSkip, attempt = 1 }) {
     if (!alive || !root.isConnected) { alive = false; return; }   // the stage was cleared (e.g. Finish now): stop quietly
     const dt = Math.min(now - last, 1000);
     last = now;
-    run.tick(dt);
+    if (!document.querySelector('dialog[open]')) run.tick(dt);   // the clock waits while a Skip/Leave question is open
     if (run.phase !== lastPhase || run.wave() !== lastWave) {   // a wave started or resolved: bank it
       lastPhase = run.phase; lastWave = run.wave();
       save();
@@ -122,7 +124,7 @@ function mountPlay(container, run, { save, finish, askSkip, attempt = 1 }) {
       if (!res.ok) {
         const msg = { slot: 'That card does not fit in this slot.', coins: 'Not enough coins.', occupied: 'That slot is taken: remove the card first.', used: 'That card is already placed.', phase: 'Wait for the wave to end.' }[res.reason];
         slot.dataset.msg = msg; slot.classList.remove('nope'); void slot.offsetWidth; slot.classList.add('nope');
-        setTimeout(() => { delete slot.dataset.msg; }, 1600);
+        setTimeout(() => { delete slot.dataset.msg; slot.classList.remove('nope'); }, 1600);
       } else save();
       draw();
     },

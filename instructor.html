@@ -40,7 +40,8 @@
         <li>Type your team name and click <b>Take off</b>. Your clock starts.</li>
         <li>At each stop, <b>find every problem</b> in the picture, then <b>pick the fix</b>.</li>
         <li>Stuck? A <b>hint</b> costs 25% of that stop, or click the <b>route at the top</b> to jump elsewhere and come back later.</li>
-        <li>Mini-games can be <b>retried</b>: your best attempt counts.</li>
+        <li><b>Skip</b> gives that stop 0 points and there's no way back, so jump away instead if you might return.</li>
+        <li>Each mini-game shows its rules first: <b>Start</b> unlocks after 15 seconds. Retry as often as you like: your best attempt counts.</li>
       </ol>
     </article>
 
@@ -50,10 +51,12 @@
         <tr><td>Each problem found first time</td><td>100</td></tr>
         <tr><td>After one / two wrong clicks</td><td>70 / 50</td></tr>
         <tr><td>Shown to you after too many wrong clicks</td><td>30</td></tr>
-        <tr><td>Right fix (one try)</td><td>+50 to +100</td></tr>
+        <tr><td>Right fix (one try)</td><td>+50 in leg 1, +100 after</td></tr>
+        <tr><td>Each hint</td><td>−25% of that stop</td></tr>
+        <tr><td>Skip</td><td>0, no way back</td></tr>
         <tr><td>Four mini-games</td><td>300 to 500</td></tr>
       </table>
-      <p>5,850 points in all. Equal scores go to the faster team. <b>Finish now</b> gives you your code at any time.</p>
+      <p>5,850 points in all. Equal scores go to the faster team. Only click <b>Finish now</b> when time is called: it ends your game and gives you your score code.</p>
     </article>
 
     <article class="slide slide-route">
@@ -100,7 +103,7 @@
 <!-- ================= Intro video ================= -->
 <section class="ipanel" id="tab-video" hidden>
   <div class="video-wrap">
-    <video id="introVideo" controls preload="metadata" playsinline src="media/intro.mp4">
+    <video id="introVideo" controls preload="metadata" playsinline poster="media/intro-poster.jpg" src="media/intro.mp4">
       Your browser can't play this video. <a href="media/intro.mp4">Download the intro video</a>.
     </video>
     <p>A three-minute walkthrough: how the game works, how points are scored, and examples from every leg and mini-game. Click full screen (⤢) on the player for the projector.</p>
@@ -122,7 +125,7 @@
     <h2>Leaderboard</h2>
     <p>Paste every score code the teams sent you. Chat messages are fine: the codes are picked out automatically.</p>
     <textarea id="codes" rows="6" spellcheck="false" aria-label="Score codes"></textarea>
-    <p><button class="btn" id="rank" type="button">Rank teams</button></p>
+    <p><button class="btn" id="rank" type="button">Rank teams</button> <button class="linkish" id="clearCodes" type="button">Clear all codes</button></p>
     <div id="board"></div>
     <div id="rejected" class="rejected"></div>
 

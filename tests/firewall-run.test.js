@@ -109,7 +109,7 @@ test('end() closes an interrupted game and keeps the banked score', () => {
 });
 
 // A press that lands just after the highlighted packet hit the wall is meant for that packet, not the next one.
-test('a press within 300ms after a packet reached the wall counts for that packet, not the next', () => {
+test('a press within 600ms after a packet reached the wall counts for that packet, not the next', () => {
   const r = createFirewallRun(FIREWALL);
   r.start();
   const p1 = FIREWALL.packets[0], arrive = p1.spawn + p1.travel;
@@ -125,11 +125,11 @@ test('a press within 300ms after a packet reached the wall counts for that packe
   assert.ok(next && r.outcome(next.id) === null);          // the next packet is untouched
 });
 
-test('after the 300ms grace the press goes to the next packet', () => {
+test('after the 600ms grace the press goes to the next packet', () => {
   const r = createFirewallRun(FIREWALL);
   r.start();
   const p1 = FIREWALL.packets[0], arrive = p1.spawn + p1.travel;
-  while (r.elapsed() < arrive + 400) r.tick(100);
+  while (r.elapsed() < arrive + 700) r.tick(100);
   const res = r.decide('allow');
   assert.notEqual(res.packet, p1.id);
 });

@@ -37,7 +37,7 @@ export function renderStop(container, stop, opts = {}) {
         <ol class="hint-list" aria-label="Hints"></ol>
         <div class="stop-tools">
           ${stop.hints.length ? `<button class="linkish hint-btn" type="button"></button>` : ''}
-          ${scored ? '<button class="linkish skip-btn" type="button">Skip this stop (0 points)</button>' : ''}
+          ${scored ? '<button class="linkish skip-btn" type="button">Skip (0 points)</button>' : ''}
         </div>
       </aside>
     </article>`;
@@ -84,7 +84,7 @@ export function renderStop(container, stop, opts = {}) {
     const hb = $('.hint-btn');
     if (hb) {
       const left = stop.hints.length - run.hintsUsed();
-      hb.textContent = left ? `Hint (−25% of this stop)${stop.hints.length > 1 ? `, ${left} left` : ''}` : 'No hints left';
+      hb.textContent = left ? `Hint (−25%)${stop.hints.length > 1 ? `, ${left} left` : ''}` : 'No hints left';
       hb.disabled = !run.canHint();
     }
     $('.hint-list').innerHTML = run.hintTexts().map((h) => `<li>${esc(h)}</li>`).join('');

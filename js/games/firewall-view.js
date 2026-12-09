@@ -10,11 +10,11 @@ export function playFirewall(container, { snapshot, confirm, onEvent, onDone }) 
   return runGame(container, {
     create: (snap) => createFirewallRun(FIREWALL, snap), snapshot, max: MAX_POINTS, onEvent, onDone, confirm,
     kicker: 'Mini-game 1 of 4', title: 'Firewall rush',
-    introText: `<p>Packets are racing toward the workshop firewall. For each one, check the rule sheet and decide: <b>Allow</b> or <b>Block</b>.</p>
+    introText: `<p>Packets are racing toward the workshop firewall. For each one, check the rule sheet (below) and decide: <b>Allow</b> or <b>Block</b>.</p>
       <ul><li>Right call: +15</li><li>Blocking good traffic: −10</li><li>Letting an attack in (a <b>breach</b>): −20</li><li>A packet that reaches the wall undecided: 0 if it was legitimate, a breach if it wasn't</li></ul>
-      <p>The highlighted packet is always the one your next decision applies to. Keys: <kbd>A</kbd> allow, <kbd>B</kbd> block. About 70 seconds; it speeds up.</p>
+      <p>The highlighted packet is always the one your next decision applies to. Keys: <kbd>A</kbd> allow, <kbd>B</kbd> block. About 70 seconds; it speeds up. 24 packets, maximum 300 points.</p>
       ${ruleSheet()}<p>The rule sheet stays on screen while you play.</p>`,
-    endTitle: (r) => (r.breaches() ? `${r.breaches()} breach${r.breaches() > 1 ? 'es' : ''} got through` : 'Not a single breach'),
+    endTitle: (r) => (r.settled() < FIREWALL.packets.length ? 'Attempt ended early' : r.breaches() ? `${r.breaches()} breach${r.breaches() > 1 ? 'es' : ''} got through` : 'Not a single breach'),
     endLines: (r) => r.review().slice(0, 8).map((p) =>
       `<span class="sc-mono">${p.proto} ${p.port} ${p.src} → ${p.dst}</span>: should be <b>${p.verdict === 'allow' ? 'allowed' : 'blocked'}</b> (rule ${p.rule})${p.decided ? '' : ', it reached the wall undecided'}`),
     mountPlay,
@@ -51,7 +51,7 @@ function mountPlay(container, run, { save, finish, askSkip, attempt = 1 }) {
     if (res.event !== 'decided') return;
     const el = els.get(res.packet) ?? gone.get(res.packet);
     if (el) {
-      el.classList.remove('missed', 'ok', 'bad');
+      el.classList.remove('missed', 'ok', 'bad', 'next');
       el.classList.add(choice === 'allow' ? 'st-allow' : 'st-block', res.correct ? 'ok' : 'bad');
       el.dataset.stamp = res.correct ? (choice === 'allow' ? 'ALLOWED' : 'BLOCKED') : res.breach ? 'BREACH' : 'WRONG';
       if (!res.late) setTimeout(() => el.remove(), reduced() ? 250 : 650);
@@ -72,11 +72,12 @@ function mountPlay(container, run, { save, finish, askSkip, attempt = 1 }) {
     const vis = run.visible();
     for (const [id, el] of els) if (!vis.some((p) => p.id === id)) {   // reached the wall undecided
       const o = run.outcome(id);
+      el.classList.remove('next');   // only the packet your next press applies to wears the ring
       el.classList.add('missed', o && o.delta < 0 ? 'bad' : 'ok');
       el.dataset.stamp = o && o.delta < 0 ? 'BREACH' : 'MISSED';
       if (o && o.delta < 0) flash();
       gone.set(id, el);
-      setTimeout(() => { el.remove(); gone.delete(id); }, reduced() ? 400 : 650);
+      setTimeout(() => { el.remove(); gone.delete(id); }, 700);   // stays (and stays pressable) for the 600 ms grace
       els.delete(id);
     }
     vis.forEach((p, i) => {
@@ -90,7 +91,7 @@ function mountPlay(container, run, { save, finish, askSkip, attempt = 1 }) {
         els.set(p.id, el);
       }
       el.classList.toggle('next', i === 0);
-      el.style.transform = `translateX(${Math.round((1 - p.progress) * (w - 190))}px)`;
+      el.style.transform = `translateX(${Math.round((1 - p.progress) * (w - 210))}px)`;
       el.style.top = `${8 + ((p.id * 37) % 4) * 22}%`;
     });
     $('.fw-score').textContent = run.banked();
@@ -103,7 +104,7 @@ function mountPlay(container, run, { save, finish, askSkip, attempt = 1 }) {
     const dt = now - last;
     last = now;
     const before = run.settled();
-    run.tick(dt);
+    if (!document.querySelector('dialog[open]')) run.tick(dt);   // the clock waits while a Skip/Leave question is open
     if (run.settled() !== before) save();   // a packet reached the wall: bank it
     draw();
     if (run.isDone()) { alive = false; setTimeout(() => finish(), reduced() ? 200 : 900); return; }
@@ -116,8 +117,12 @@ function mountPlay(container, run, { save, finish, askSkip, attempt = 1 }) {
     if (e.key === 'b' || e.key === 'B') decide('block');
   };
   addEventListener('keydown', onKey);
-  $('.fw-allow').addEventListener('click', () => decide('allow'));
-  $('.fw-block').addEventListener('click', () => decide('block'));
+  // Buttons never keep focus: otherwise Space or Enter would click them again and decide the next packet.
+  for (const [sel, choice] of [['.fw-allow', 'allow'], ['.fw-block', 'block']]) {
+    const b = $(sel);
+    b.addEventListener('mousedown', (e) => e.preventDefault());
+    b.addEventListener('click', () => { decide(choice); b.blur(); });
+  }
   $('.mg-skip').addEventListener('click', askSkip);
   draw();
   requestAnimationFrame((t) => { last = t; frame(t); });

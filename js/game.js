@@ -44,6 +44,8 @@ function hud() {
   $('#hudScore').textContent = (state.score() + (state.isFinished() ? 0 : banked())).toLocaleString('en-GB');
   $('#hudClock').textContent = fmt(Math.max(0, state.elapsedSeconds()));
   $('#finishNow').hidden = state.isFinished();
+  $('#route').hidden = !state.data.team || state.isFinished();
+  $('#startOver').hidden = !state.data.team;   // nothing to wipe on the registration screen
   [...$('#route ol').children].forEach((li, i) => {
     const part = ROUTE[i], r = state.resultFor(part.id);
     const status = r ? (r.skipped ? 'skip' : r.error ? 'err' : r.points >= part.max ? 'done' : 'part')
@@ -64,10 +66,10 @@ async function legCard(legNo) {
   const leg = LEGS.find((l) => l.leg === legNo);
   if (!leg) return;
   const el = $('#legCard');
-  el.innerHTML = `<p>Leg ${leg.leg} of ${LEGS.length}</p><h2>${leg.title}</h2>`;
+  el.innerHTML = `<p>Leg ${leg.leg} of ${LEGS.length}</p><h2>${leg.title}</h2>${leg.intro ? `<p class="leg-intro">${leg.intro}</p>` : ''}`;
   el.hidden = false;
   el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
-  await wait(reduced() ? 900 : 2200);
+  await wait(reduced() ? 2400 : 3600);   // long enough to read the new rules
   el.hidden = true;
 }
 
@@ -166,7 +168,8 @@ async function onRouteClick(i) {
   if (state.isFinished() || !current?.run || current.id === part.id) return;
   if (state.isPartDone(part.id)) return review(part);
   const run = current.run;
-  if (run.phase === 'play' && ROUTE.find((p) => p.id === current.id)?.type === 'game') {
+  // Any mini-game phase after Start (play, DDoS planning or a wave) ends the attempt when you leave: ask first.
+  if (!['intro', 'done', 'skipped'].includes(run.phase) && ROUTE.find((p) => p.id === current.id)?.type === 'game') {
     const ok = await confirmBox('Leave this mini-game?', `This attempt ends with the points you have now (${run.banked()}). You can come back and try again later.`, 'Leave it');
     if (!ok || !current?.run) return;
   }
@@ -186,7 +189,8 @@ function review(part) {
 async function finish() {
   if (ending) return;
   ending = true;
-  if (current?.run) {
+  // The part on screen counts only if the team actually did something in it (an untouched part isn't "got through").
+  if (current?.run && (banked() > 0 || current.run.phase === 'skipped' || state.pendingFor(current.id))) {
     const skipped = current.run.phase === 'skipped';
     state.recordPart(current.id, { points: skipped ? 0 : banked(), skipped, hints: hintsOf(current.run) });
   }

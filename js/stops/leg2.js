@@ -62,13 +62,13 @@ export const LEG2 = [
     art: win('Show original · message headers', `
       <div class="sc-code sc-mono sc-headers">
         <div ${hot('envelope')}>Return-Path: &lt;bounce@northpo1e-helpdesk.xyz&gt;</div>
-        <div ${hot('envelope')}>Received: from mail.northpo1e-helpdesk.xyz (203.0.113.77) by mx.northpole.np; Tue, 23 Dec 06:12:03</div>
-        <div ${hot('envelope')}>Received: from localhost (127.0.0.1) by mail.northpo1e-helpdesk.xyz; Tue, 23 Dec 06:12:01</div>
+        <div ${hot('envelope')}>Received: from mail.northpo1e-helpdesk.xyz (203.0.113.77) by mx.northpole.np; Wed, 23 Dec 2026 06:12:03</div>
+        <div ${hot('envelope')}>Received: from localhost (127.0.0.1) by mail.northpo1e-helpdesk.xyz; Wed, 23 Dec 2026 06:12:01</div>
         <div ${hot('dmarc')}>Authentication-Results: mx.northpole.np; spf=pass smtp.mailfrom=northpo1e-helpdesk.xyz; dkim=none; dmarc=fail (p=none) header.from=northpole.np</div>
         <div ${hot('envelope')}>From: "North Pole IT" &lt;it@northpole.np&gt;</div>
         <div ${D}>To: santa@northpole.np</div>
-        <div ${D}>Subject: Urgent: your sleigh password expires today</div>
-        <div ${D}>Date: Tue, 23 Dec 06:12:00 +0000</div>
+        <div>Subject: Urgent: your sleigh password expires today</div>
+        <div ${D}>Date: Wed, 23 Dec 2026 06:12:00 +0000</div>
         <div ${hot('envelope')}>Message-ID: &lt;8812.a1f0@mail.northpo1e-helpdesk.xyz&gt;</div>
         <div ${D}>MIME-Version: 1.0</div>
       </div>`),
@@ -102,7 +102,7 @@ export const LEG2 = [
         <tr><th>#</th><th>Proto</th><th>Info</th></tr>
         <tr ${D}><td>101</td><td>DNS</td><td>Query A toyfactory.np</td></tr>
         <tr ${D}><td>102</td><td>TLS</td><td>Client Hello (SNI=mail.northpole.np)</td></tr>
-        <tr ${hot('telnet')}><td>103</td><td>TELNET</td><td>Data: PASS Sn0wfl4ke!</td></tr>
+        <tr ${hot('telnet')}><td>103</td><td>TELNET</td><td>Data: Password: Sn0wfl4ke!</td></tr>
         <tr ${D}><td>104</td><td>NTP</td><td>Time sync request</td></tr>
         <tr ${hot('http')}><td>105</td><td>HTTP</td><td>GET /admin, Authorization: Basic c2FudGE6Y2hyaXN0bWFz</td></tr>
         <tr ${D}><td>106</td><td>ARP</td><td>Who has 10.0.0.1? Tell 10.0.0.23</td></tr>
@@ -111,7 +111,7 @@ export const LEG2 = [
     fix: { question: 'How do you fix it?',
       options: ['Replace Telnet with SSH and HTTP with HTTPS', 'Make the passwords longer', 'Base64-encode the passwords twice', 'Move Telnet to port 2323'], answer: 0 },
     why: 'Telnet and HTTP send everything as readable text. Basic auth is only Base64, which anyone can decode (santa:christmas). Encrypted protocols such as SSH and HTTPS protect the whole session.',
-    answerKey: 'Packets 103 (TELNET PASS Sn0wfl4ke!) and 105 (HTTP Basic, decodes to santa:christmas). Fix: SSH + HTTPS.',
+    answerKey: 'Packets 103 (TELNET Password: Sn0wfl4ke!) and 105 (HTTP Basic, decodes to santa:christmas). Fix: SSH + HTTPS.',
   }),
 
   stop({

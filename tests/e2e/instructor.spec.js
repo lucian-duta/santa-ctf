@@ -39,7 +39,7 @@ test('leaderboard ranks, escapes names, and rejects edited codes; answer key cov
   await expect(rows).toHaveCount(2);
   await expect(rows.nth(0)).toContainText('Elves');
   await expect(rows.nth(0)).toContainText('4,200 / 5,850');
-  await expect(rows.nth(0)).toContainText('19 / 19');
+  await expect(rows.nth(0)).toContainText('17 of 19');
   await expect(rows.nth(1)).toContainText('<img src=x onerror=alert(1)>');
   await expect(page.locator('#board img')).toHaveCount(0);
   await expect(page.locator('#rejected')).toContainText('Grinches');
@@ -56,4 +56,24 @@ test('the intro video tab plays the walkthrough', async ({ page }) => {
   await expect(v).toBeVisible();
   await expect.poll(() => v.evaluate((el) => el.readyState), { timeout: 15_000 }).toBeGreaterThan(0);
   expect(await v.evaluate((el) => Math.round(el.duration))).toBeGreaterThan(150);
+});
+
+test('pasted codes and the slide survive a reload; Space after clicking Back still goes forward', async ({ page }) => {
+  await page.goto('/instructor.html');
+  await page.locator('#nextSlide').click();
+  await page.locator('#nextSlide').click();
+  await page.locator('#prevSlide').click();
+  await page.keyboard.press(' ');
+  await expect(page.locator('#slideCount')).toHaveText('3 / 9');
+  await page.reload();
+  await expect(page.locator('#slideCount')).toHaveText('3 / 9');
+  await page.locator('.itabs [data-tab="board"]').click();
+  const a = encodeScore({ t: 'Elves', p: 4200, n: 19, s: 17, f: 4, e: 2300, d: 1, h: 3, k: 1 });
+  await page.fill('#codes', a);
+  await page.locator('#rank').click();
+  await page.reload();
+  await expect(page.locator('#board tbody tr')).toHaveCount(1);
+  await page.locator('#clearCodes').click();
+  await page.reload();
+  await expect(page.locator('#board tbody tr')).toHaveCount(0);
 });

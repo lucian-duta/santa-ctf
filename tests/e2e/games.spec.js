@@ -230,3 +230,57 @@ test('Firewall rush: a press just after the highlighted packet hits the wall cou
   await expect(page.locator('.fw-score')).toHaveText('15');
   await expect(page.locator('.pk[data-id="2"]')).not.toHaveAttribute('data-stamp', /.+/);
 });
+
+test('Firewall rush: only one packet is ever ringed, and a press 0.4 s after the wall still counts for that packet', async ({ page }) => {
+  const { FIREWALL } = await import('../../js/games/firewall-run.js');
+  const [p1, p2] = FIREWALL.packets;
+  await startAt(page, 5, 'Test Crew', { clock: true });
+  await startGame(page);
+  await page.clock.runFor(p2.spawn + 200);
+  await page.keyboard.press(p1.verdict === 'allow' ? 'a' : 'b');      // decide packet 1
+  await page.clock.runFor(100);
+  await expect(page.locator('.pk.next')).toHaveCount(1);
+  await expect(page.locator('.pk.next')).toHaveAttribute('data-id', '2');
+  await page.clock.runFor(p2.spawn + p2.travel - (p2.spawn + 300) + 400); // packet 2 hit the wall 0.4 s ago (the old grace was 0.3 s)
+  await expect(page.locator('.pk.next')).toHaveCount(1);
+  await page.keyboard.press(p2.verdict === 'allow' ? 'a' : 'b');
+  await expect(page.locator('.pk[data-id="2"]')).toHaveAttribute('data-stamp', p2.verdict === 'allow' ? 'ALLOWED' : 'BLOCKED');
+  await expect(page.locator('.pk[data-id="3"]')).not.toHaveAttribute('data-stamp', /.+/);
+});
+
+test('Firewall rush: Space or Enter after clicking Allow does not decide another packet', async ({ page }) => {
+  const { FIREWALL } = await import('../../js/games/firewall-run.js');
+  const [p1, p2] = FIREWALL.packets;
+  await startAt(page, 5, 'Test Crew', { clock: true });
+  await startGame(page);
+  await page.clock.runFor(p2.spawn + 200);
+  await page.locator('.fw-allow').click();
+  await page.clock.runFor(300);
+  await page.keyboard.press('Enter');
+  await page.keyboard.press(' ');
+  await page.clock.runFor(300);
+  await expect(page.locator('.pk[data-id="2"]')).not.toHaveAttribute('data-stamp', /.+/);
+});
+
+test('a click that lands on the new card a moment after "Try again" is ignored (double-click guard)', async ({ page }) => {
+  await startAt(page, 18);
+  await startGame(page);
+  await playIr(page, (t) => t.options.find((o) => o !== t.right));
+  await page.locator('.mg-retry').click();
+  await page.locator('.mg-intro .mg-skip').dispatchEvent('click', { detail: 2 });   // the second half of a double-click
+  await page.waitForTimeout(800);
+  await expect(page.locator('.mg-intro')).toBeVisible();
+  expect((await saved(page)).finishedAt).toBeNull();
+});
+
+test('IR: a click on an option a moment after Next step is ignored (double-click guard)', async ({ page }) => {
+  const { IR } = await import('../../js/games/ir-run.js');
+  await startAt(page, 18);
+  await startGame(page);
+  await page.locator(`.ir-opt[data-card="${IR.turns[0].right}"]`).click();
+  await page.locator('.ir-next').click();
+  await page.locator('.ir-opt').first().dispatchEvent('click', { detail: 2 });   // the second half of a double-click
+  await expect(page.locator('.ir-next')).toHaveCount(0);
+  await page.locator('.ir-opt').first().click();             // a deliberate click still works
+  await expect(page.locator('.ir-next')).toHaveCount(1);
+});

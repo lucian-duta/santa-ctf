@@ -10,7 +10,7 @@ export const SLOTS = [
 ];
 
 export const DDOS = {
-  budget: 10, planMs: 120_000, waveMs: 25_000,
+  budget: 10, planMs: 120_000, waveMs: 15_000,
   cards: {
     scrub: { label: 'Upstream scrubbing (ISP)', cost: 4, slots: ['edge'], stops: 1, text: 'Drops UDP floods and reflected (amplified) replies before they reach you. It does not track TCP connections.' },
     rate: { label: 'Rate limiting per source IP', cost: 2, slots: ['perimeter'], stops: 3, text: 'Caps how many HTTP requests per second each IP address can make.' },

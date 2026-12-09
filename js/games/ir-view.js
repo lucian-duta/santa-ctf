@@ -1,7 +1,7 @@
 // Mini-game 4 view (finale): a live network map on the left (infection spreads red, isolation cuts links, recovery turns green);
 // the situation, four choices and the explanation on the right.
 import { createIrRun, IR, MAX_POINTS } from './ir-run.js';
-import { runGame, esc } from './common.js';
+import { secondClick, runGame, esc } from './common.js';
 
 const W = 520, H = 400, CX = 260, CY = 190, R = 150;
 const pos = (i, n) => { const a = -Math.PI / 2 + (i * 2 * Math.PI) / n; return [CX + R * Math.cos(a), CY + R * Math.sin(a)]; };
@@ -15,9 +15,9 @@ export function playIr(container, { snapshot, confirm, onEvent, onDone }) {
       <li>A wrong move scores 0 for that step and <b>spreads the infection</b>; the right step is then taken so the night goes on.</li>
       <li>Finish the response: +20.</li></ul>
       <p>Watch the network map: red is infected, amber is isolated, green is clean.</p>`,
-    endTitle: (r) => (r.banked() === MAX_POINTS ? 'Textbook incident response' : 'Christmas is saved'),
-    endLines: (r) => r.log().map((l) => `Step ${l.turn}: ${l.right ? 'right' : 'wrong'}. Best move: <b>${esc(IR.cards[IR.turns[l.turn - 1].right].text)}</b>`),
-    mountPlay,
+    endTitle: (r) => (r.banked() === MAX_POINTS ? 'Textbook incident response' : r.banked() >= 300 ? 'Christmas is saved' : 'Christmas is saved, just about'),
+    endLines: (r) => r.log().map((l) => `${esc(IR.turns[l.turn - 1].phase)} (step ${l.turn}): ${l.right ? 'right' : 'wrong'}. Best move: <b>${esc(IR.cards[IR.turns[l.turn - 1].right].text)}</b>`),
+    mountPlay, spoilers: true,
   });
 }
 
@@ -62,6 +62,7 @@ function mountPlay(container, run, { save, finish, askSkip, attempt = 1 }) {
     const panel = $('.ir-panel');
     if (shown) {
       panel.innerHTML = `<div class="ir-result ${shown.right ? 'good' : 'bad'}">
+          <p class="ir-step">Incident response phase: ${esc(IR.turns[run.turn() - 1].phase)}</p>
           <h3>${shown.right ? 'Right call. +80' : 'Not the best move.'}</h3>
           <p>${esc(shown.right ? shown.rightWhy : shown.explanation)}</p>
           ${shown.right ? '' : `<p class="ir-best"><b>Best move:</b> ${esc(shown.rightText)}. ${esc(shown.rightWhy)}</p>`}
@@ -77,6 +78,7 @@ function mountPlay(container, run, { save, finish, askSkip, attempt = 1 }) {
   }
 
   $('.ir-panel').addEventListener('click', (e) => {
+    if (secondClick(e)) return;   // the second half of a double-click on the button this panel just replaced
     const opt = e.target.closest('.ir-opt');
     if (opt && !shown) {
       shown = run.choose(Number(opt.dataset.i));

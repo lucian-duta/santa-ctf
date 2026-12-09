@@ -7,7 +7,7 @@ const RIGHT = 15, WRONG_BLOCK = -10, BREACH = -20;
 const STEP = 100, MAX_DT = 1000;
 // A press this soon after a packet reached the wall undecided is meant for that packet: people react to the
 // highlighted packet, and it can hit the wall between their decision and the key press.
-const GRACE = 300;
+const GRACE = 600;   // packets arrive at least ~1.9 s apart, so this never steals the next one's press
 
 const RULES = [
   { n: 1, text: 'Allow TCP 443 to web (10.0.1.10) from anywhere', proto: 'TCP', port: 443, dst: '10.0.1.10', src: '0.0.0.0/0', action: 'allow' },
