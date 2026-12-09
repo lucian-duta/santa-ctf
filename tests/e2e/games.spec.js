@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { watchErrors, startAt, hud, waitForStop, saved, playFirewall, ddPlace, ddWave, zonesPart1, zonesPart2, playIr } from './helpers.js';
+import { watchErrors, startAt, hud, waitForStop, saved, playFirewall, ddPlace, ddWave, zonesPart1, zonesPart2, playIr, startGame } from './helpers.js';
 
 test.describe('Firewall rush', () => {
   test('perfect play scores 300 and flies on', async ({ page }) => {
@@ -43,7 +43,7 @@ test.describe('DDoS defence', () => {
     const errors = watchErrors(page);
     await startAt(page, 11, 'Test Crew', { clock: true });
     await page.clock.runFor(1500);
-    await page.locator('.mg-intro .mg-start').click();
+    await startGame(page);
     await ddPlace(page, 'scrub', 'edge');
     await ddPlace(page, 'syn', 'proxy');
     await expect(page.locator('.dd-coins')).toHaveText('5');
@@ -67,7 +67,7 @@ test.describe('DDoS defence', () => {
   test('a card that does not fit is refused with a message', async ({ page }) => {
     await startAt(page, 11, 'Test Crew', { clock: true });
     await page.clock.runFor(1500);
-    await page.locator('.mg-intro .mg-start').click();
+    await startGame(page);
     await ddPlace(page, 'waf', 'edge');
     await expect(page.locator('.dd-slot[data-slot="edge"]')).toHaveAttribute('data-msg', /does not fit/);
     await expect(page.locator('.dd-coins')).toHaveText('10');
@@ -76,7 +76,7 @@ test.describe('DDoS defence', () => {
   test('refresh mid-wave keeps only finished waves', async ({ page }) => {
     await startAt(page, 11, 'Test Crew', { clock: true });
     await page.clock.runFor(1500);
-    await page.locator('.mg-intro .mg-start').click();
+    await startGame(page);
     await ddPlace(page, 'scrub', 'edge');
     await ddWave(page);
     await page.locator('.dd-go').click();
@@ -92,7 +92,7 @@ test.describe('Network zones', () => {
   test('perfect placement and connections score 400', async ({ page }) => {
     const errors = watchErrors(page);
     await startAt(page, 17);
-    await page.locator('.mg-intro .mg-start').click();
+    await startGame(page);
     await zonesPart1(page);
     await expect(page.locator('.zn-score')).toHaveText('250');
     await zonesPart2(page);
@@ -105,7 +105,7 @@ test.describe('Network zones', () => {
 
   test('a wrong zone is flagged, can be moved, and a refresh keeps part 1', async ({ page }) => {
     await startAt(page, 17);
-    await page.locator('.mg-intro .mg-start').click();
+    await startGame(page);
     const { ZONES } = await import('../../js/games/zones-run.js');
     for (const d of ZONES.devices) {
       await page.locator(`.zn-tray .zn-dev[data-dev="${d.id}"]`).click();
@@ -128,7 +128,7 @@ test.describe('Incident response', () => {
   test('perfect response scores 500 and lands Santa', async ({ page }) => {
     const errors = watchErrors(page);
     await startAt(page, 18);
-    await page.locator('.mg-intro .mg-start').click();
+    await startGame(page);
     await expect(page.locator('.ir-host[data-state="infected"]')).toHaveCount(3);
     await playIr(page);
     await expect(page.locator('.mg-end .mg-score b')).toHaveText('500');
@@ -141,7 +141,7 @@ test.describe('Incident response', () => {
 
   test('a wrong move spreads the infection; refresh keeps finished steps', async ({ page }) => {
     await startAt(page, 18);
-    await page.locator('.mg-intro .mg-start').click();
+    await startGame(page);
     await page.locator('.ir-opt[data-card="pay"]').click();
     await expect(page.locator('.ir-result.bad')).toBeVisible();
     await expect(page.locator('.ir-host[data-state="infected"]')).toHaveCount(4);
@@ -172,14 +172,14 @@ test.describe('Retrying mini-games', () => {
 
   test('a worse attempt does not count, and a reload keeps the best', async ({ page }) => {
     await startAt(page, 18);
-    await page.locator('.mg-intro .mg-start').click();
+    await startGame(page);
     const { IR } = await import('../../js/games/ir-run.js');
     let n = 0;
     await playIr(page, (t) => (n++ < 2 ? t.options.find((o) => o !== t.right) : t.right));   // 2 wrong: 4×80 + 20 = 340
     await expect(page.locator('.mg-end .mg-score b')).toHaveText('340');
     await page.locator('.mg-retry').click();
     await expect(page.locator('.mg-intro .mg-best')).toContainText('340');
-    await page.locator('.mg-intro .mg-start').click();
+    await startGame(page);
     await page.locator(`.ir-opt[data-card="pay"]`).click();       // worse attempt in progress…
     await expect(page.locator('.ir-score')).toHaveText('0');
     expect(await hud(page)).toBe(340);                              // …but the best still counts
@@ -188,5 +188,33 @@ test.describe('Retrying mini-games', () => {
     await page.locator('.mg-next').click();
     await expect(page.locator('#fTitle')).toHaveText('Santa made it home.', { timeout: 15_000 });
     await expect(page.locator('#fScore')).toHaveText('340');
+  });
+});
+
+test.describe('Reading time before a mini-game', () => {
+  test('Start stays locked for 15 seconds on the first attempt, then unlocks', async ({ page }) => {
+    await startAt(page, 5, 'Test Crew', { clock: true });
+    const start = page.locator('.mg-intro .mg-start');
+    await expect(start).toBeDisabled();
+    await expect(start).toContainText('15');
+    await page.clock.runFor(8_000);
+    await expect(start).toBeDisabled();
+    await expect(start).toContainText('7');
+    await page.clock.runFor(7_500);
+    await expect(start).toBeEnabled();
+    await expect(start).toHaveText('Start');
+    await expect(page.locator('.mg-intro .mg-skip')).toBeEnabled();   // skipping is never locked
+  });
+
+  test('Firewall rush shows its rule sheet before the clock starts', async ({ page }) => {
+    await startAt(page, 5);
+    await expect(page.locator('.mg-intro .fw-rules li')).toHaveCount(5);
+  });
+
+  test('a retry starts without waiting again', async ({ page }) => {
+    await startAt(page, 5, 'Test Crew', { clock: true });
+    await playFirewall(page, () => null);
+    await page.locator('.mg-retry').click();
+    await expect(page.locator('.mg-intro .mg-start')).toBeEnabled();
   });
 });

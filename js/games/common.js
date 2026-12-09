@@ -71,12 +71,26 @@ export function pickPlace(root, { sources, targets, onPlace }) {
 }
 
 // A card over the stage that explains a mini-game. Resolves when the team clicks start.
-export function introCard(container, { title, kicker, text, startLabel = 'Start', extra = '' }) {
+export const READ_SECONDS = 15;
+
+// The intro card. On a first attempt Start stays locked for `readSeconds` so teams read the rules first (and a
+// double-click or Enter carried over from the previous screen can't start the game unseen). Skip is never locked.
+export function introCard(container, { title, kicker, text, startLabel = 'Start', extra = '', readSeconds = 0 }) {
   container.innerHTML = `<div class="mg mg-intro"><p class="mg-kicker">${esc(kicker)}</p><h2>${esc(title)}</h2>
-    <div class="mg-intro-text">${text}</div>${extra}<button class="btn mg-start" type="button">${esc(startLabel)}</button></div>`;
+    <div class="mg-intro-text">${text}</div>
+    <div class="mg-intro-actions"><button class="btn mg-start" type="button">${esc(startLabel)}</button>${extra}</div></div>`;
   const b = container.querySelector('.mg-start');
-  b.focus({ preventScroll: true });
-  return new Promise((r) => b.addEventListener('click', r, { once: true }));
+  let left = readSeconds;
+  const lock = () => {
+    if (!b.isConnected) return;
+    if (left <= 0) { b.disabled = false; b.textContent = startLabel; b.focus({ preventScroll: true }); return; }
+    b.disabled = true;
+    b.textContent = `Read the rules: ${startLabel} unlocks in ${left}s`;
+    left -= 1;
+    setTimeout(lock, 1000);
+  };
+  lock();
+  return new Promise((r) => b.addEventListener('click', () => { if (!b.disabled) r(); }));
 }
 
 // The result card at the end of a mini-game. Resolves 'next' (Fly on) or 'retry' (Try again).
@@ -144,7 +158,7 @@ export function runGame(container, { create, snapshot, title, kicker, introText,
       return finish('This attempt was interrupted (you left it, or the page was reloaded), so it ended with the points you had at that moment.');
     }
     const again = game.attempts() > 1;
-    const started = introCard(container, { title, kicker: again ? `${kicker}, attempt ${game.attempts()}` : kicker, text: introText, startLabel: again ? 'Start again' : 'Start',
+    const started = introCard(container, { title, kicker: again ? `${kicker}, attempt ${game.attempts()}` : kicker, text: introText, startLabel: again ? 'Start again' : 'Start', readSeconds: again ? 0 : READ_SECONDS,
       extra: again ? `<p class="mg-best">Your best so far: <b>${game.best()}</b>. A better attempt replaces it; a worse one doesn't count.</p><button class="linkish mg-skip" type="button">Keep my best and fly on</button>`
         : '<button class="linkish mg-skip" type="button">Skip this mini-game (0 points)</button>' });
     container.querySelector('.mg-skip').addEventListener('click', again ? () => done(false) : askSkip);

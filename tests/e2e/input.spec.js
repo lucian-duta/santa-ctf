@@ -1,6 +1,6 @@
 // Rapid, repeated and accidental input must never cost an honest team points.
 import { test, expect } from '@playwright/test';
-import { startAt, waitForStop, clickHot, hud, saved } from './helpers.js';
+import { startAt, waitForStop, clickHot, hud, saved, startGame } from './helpers.js';
 
 test('double-clicking Hint uses one hint', async ({ page }) => {
   await startAt(page, 6);
@@ -19,7 +19,7 @@ test('double-clicking Test in the rule builder runs one (free) test', async ({ p
 test('double-clicking Check in Network zones does not use up the retry', async ({ page }) => {
   const { ZONES } = await import('../../js/games/zones-run.js');
   await startAt(page, 17);
-  await page.locator('.mg-intro .mg-start').click();
+  await startGame(page);
   for (const d of ZONES.devices) {
     await page.locator(`.zn-tray .zn-dev[data-dev="${d.id}"]`).click();
     await page.locator(`.zn-zone[data-zone="${d.id === 'printer' ? 'guest' : d.zone}"]`).click();
@@ -33,7 +33,7 @@ test('double-clicking Check in Network zones does not use up the retry', async (
 test('double-clicking Allow in Firewall rush decides one packet', async ({ page }) => {
   await startAt(page, 5, 'Test Crew', { clock: true });
   await page.clock.runFor(1500);
-  await page.locator('.mg-intro .mg-start').click();
+  await startGame(page);
   await page.clock.runFor(4500);                     // packets 1 and 2 are on screen
   await expect(page.locator('.pk:not([data-stamp])')).toHaveCount(2);
   await page.locator('.fw-allow').dblclick();

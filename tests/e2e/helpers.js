@@ -78,10 +78,21 @@ export async function solveRules(page, cards) {
   await page.locator('.stop-learn .next').click();
 }
 
+// Clicks a mini-game's Start, fast-forwarding past the reading time if Start is still locked.
+export async function startGame(page) {
+  const b = page.locator('.mg-intro .mg-start');
+  await b.waitFor();
+  if (await b.isDisabled()) {
+    await page.clock.runFor(16_000).catch(() => {});
+    await expect(b).toBeEnabled({ timeout: 20_000 });
+  }
+  await b.click();
+}
+
 // Plays Firewall rush with the fake clock. decide(packet) returns 'allow' | 'block' | null (let it pass).
 export async function playFirewall(page, decide, { stopAfter = Infinity } = {}) {
   const { FIREWALL } = await import('../../js/games/firewall-run.js');
-  await page.locator('.mg-intro .mg-start').click();
+  await startGame(page);
   let n = 0;
   for (let guard = 0; guard < 2000; guard++) {
     if (await page.locator('.mg-end').count()) break;

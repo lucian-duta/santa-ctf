@@ -2,7 +2,7 @@
 import { test, expect } from '@playwright/test';
 import { ROUTE } from '../../js/route.js';
 import { decodeScore } from '../../js/scorecode.js';
-import { watchErrors, start, startAt, hud, saved, playFirewall, ddPlace, ddWave, zonesPart1, playIr, clickHot, waitForStop } from './helpers.js';
+import { watchErrors, start, startAt, hud, saved, playFirewall, ddPlace, ddWave, zonesPart1, playIr, clickHot, waitForStop, startGame } from './helpers.js';
 import { playPart, MAX } from './route.js';
 
 test.describe.configure({ timeout: 300_000 });
@@ -73,7 +73,7 @@ test('refreshing in the middle of every part never resets or replays anything', 
       await reload();
       expected += await playPart(page, part, 'perfect');
     } else {
-      await page.locator('.mg-intro .mg-start').click();
+      await startGame(page);
       let banked;
       if (part.id === 'fw') { await page.locator('.mg-intro').waitFor({ state: 'detached' }); await page.clock.runFor(200);
         const { FIREWALL } = await import('../../js/games/firewall-run.js');
@@ -104,7 +104,7 @@ test.describe('Finish now keeps exactly what the screen shows', () => {
   for (const [label, index, act] of [
     ['mid-stop at s07', 7, async (page) => { await clickHot(page, '[data-hot="envelope"]'); }],
     ['mid firewall rush', 5, async (page) => { await playFirewall(page, (p) => p.verdict, { stopAfter: 3 }); }],
-    ['mid incident response', 18, async (page) => { await page.locator('.mg-intro .mg-start').click(); await playIr(page, (t) => t.right, { steps: 3 }); }],
+    ['mid incident response', 18, async (page) => { await startGame(page); await playIr(page, (t) => t.right, { steps: 3 }); }],
   ]) {
     test(label, async ({ page }) => {
       await startAt(page, index, 'Finish crew', { clock: true });
@@ -131,7 +131,7 @@ test('small window (1024×640): every part\'s main controls fit on screen', asyn
       await expect(page.locator('.stop-art [data-hot], .rb-card').first()).toBeInViewport();
     } else {
       await expect(page.locator('.mg-intro .mg-start')).toBeInViewport({ timeout: 15_000 });
-      await page.locator('.mg-intro .mg-start').click();
+      await startGame(page);
       const main = { fw: '.fw-block', ddos: '.dd-tray .dd-card >> nth=5', zones: '.zn-check', ir: '.ir-opt >> nth=3' }[part.id];
       await expect(page.locator(main)).toBeInViewport();
     }

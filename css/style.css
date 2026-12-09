@@ -378,8 +378,9 @@ body.instructor .sleigh { top: 2%; left: 86%; width: 200px; }
 .mg-intro h2, .mg-end h2 { margin: 0 0 14px; font: 600 40px/1.05 var(--serif); letter-spacing: -.02em; }
 .mg-intro-text p { margin: 0 0 12px; }
 .mg-intro-text ul { margin: 0 0 12px; padding-left: 1.2em; display: grid; gap: 4px; }
-.mg-intro .mg-start { margin-top: 8px; }
-.mg-intro .mg-skip { margin-left: 18px; color: var(--muted); }
+.mg-intro-actions { position: sticky; bottom: -32px; margin: 0 -38px -32px; padding: 14px 38px 22px; background: var(--snow); border-top: 1px solid #e3e8ee; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; }
+.mg-intro-actions .mg-best { order: -1; flex-basis: 100%; margin: 0; }
+.mg-intro .mg-skip { color: var(--muted); }
 .mg-score { font-size: 20px; margin: 0 0 10px; }
 .mg-score b { font: 700 44px var(--sans); color: var(--ink); font-variant-numeric: tabular-nums; }
 .mg-note { margin: 0 0 12px; color: var(--muted); }
@@ -548,3 +549,4 @@ dialog.review { max-width: 560px; }
 .video-wrap { position: fixed; inset: 70px 0 0; z-index: 4; display: grid; place-content: center; justify-items: center; gap: 14px; padding: 20px 40px; }
 .video-wrap video { width: min(1280px, calc(100vw - 80px), calc((100vh - 190px) * 16 / 9)); aspect-ratio: 16 / 9; border-radius: 16px; background: #000; box-shadow: 0 30px 80px rgba(0, 0, 0, .5); }
 .video-wrap p { margin: 0; max-width: 70ch; text-align: center; color: #c9d6e3; }
+.mg-intro .fw-rules { border: 2px solid #dbe3ea; border-radius: 10px; margin: 4px 0 12px; }

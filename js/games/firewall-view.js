@@ -3,6 +3,7 @@ import { createFirewallRun, FIREWALL, MAX_POINTS } from './firewall-run.js';
 import { runGame, esc, reduced, once } from './common.js';
 
 const label = (p) => `<b>${p.proto} ${p.port}</b><span>${p.src} → ${p.dst}</span>`;
+const ruleSheet = () => `<aside class="fw-rules"><h4>Rule sheet (first match wins)</h4><ol>${FIREWALL.rules.map((r) => `<li class="${r.action}">${esc(r.text)}</li>`).join('')}</ol></aside>`;
 const fmt = (ms) => `${Math.max(0, Math.ceil(ms / 1000))}s`;
 
 export function playFirewall(container, { snapshot, confirm, onEvent, onDone }) {
@@ -11,7 +12,8 @@ export function playFirewall(container, { snapshot, confirm, onEvent, onDone }) 
     kicker: 'Mini-game 1 of 4', title: 'Firewall rush',
     introText: `<p>Packets are racing toward the workshop firewall. For each one, check the rule sheet and decide: <b>Allow</b> or <b>Block</b>.</p>
       <ul><li>Right call: +15</li><li>Blocking good traffic: −10</li><li>Letting an attack in (a <b>breach</b>): −20</li><li>A packet that reaches the wall undecided: 0 if it was legitimate, a breach if it wasn't</li></ul>
-      <p>The highlighted packet is always the one your next decision applies to. Keys: <kbd>A</kbd> allow, <kbd>B</kbd> block. About 70 seconds; it speeds up.</p>`,
+      <p>The highlighted packet is always the one your next decision applies to. Keys: <kbd>A</kbd> allow, <kbd>B</kbd> block. About 70 seconds; it speeds up.</p>
+      ${ruleSheet()}<p>The rule sheet stays on screen while you play.</p>`,
     endTitle: (r) => (r.breaches() ? `${r.breaches()} breach${r.breaches() > 1 ? 'es' : ''} got through` : 'Not a single breach'),
     endLines: (r) => r.review().slice(0, 8).map((p) =>
       `<span class="sc-mono">${p.proto} ${p.port} ${p.src} → ${p.dst}</span>: should be <b>${p.verdict === 'allow' ? 'allowed' : 'blocked'}</b> (rule ${p.rule})${p.decided ? '' : ', it reached the wall undecided'}`),
@@ -26,7 +28,7 @@ function mountPlay(container, run, { save, finish, askSkip, attempt = 1 }) {
         <div class="mg-stats"><span>Score <b class="fw-score">0</b></span><span>Breaches <b class="fw-breach">0</b></span><span>Time left <b class="fw-time"></b></span></div>
         <button class="linkish mg-skip" type="button">${attempt > 1 ? 'Give up this attempt' : 'Skip (0 points)'}</button></header>
       <div class="fw-body">
-        <aside class="fw-rules"><h4>Rule sheet (first match wins)</h4><ol>${FIREWALL.rules.map((r) => `<li class="${r.action}">${esc(r.text)}</li>`).join('')}</ol></aside>
+        ${ruleSheet()}
         <div class="fw-lane" aria-live="polite"><div class="fw-net">Workshop network</div><div class="fw-wall" aria-hidden="true"></div><div class="fw-packets"></div></div>
       </div>
       <div class="fw-controls">

@@ -5,7 +5,7 @@ import { STOPS } from '../../js/stops/index.js';
 import { createStopRun } from '../../js/stop-run.js';
 import { ZONES } from '../../js/games/zones-run.js';
 import { IR } from '../../js/games/ir-run.js';
-import { waitForStop, clickHot, solveStop, solveRules, skipPart, playFirewall, ddPlace, ddWave, zonesPart1, zonesPart2, playIr } from './helpers.js';
+import { waitForStop, clickHot, solveStop, solveRules, skipPart, playFirewall, ddPlace, ddWave, zonesPart1, zonesPart2, playIr, startGame } from './helpers.js';
 
 export const MAX = { 1: 150, 2: 300, 3: 400 };
 
@@ -65,7 +65,7 @@ export async function playPart(page, part, mode) {
     if (mode === 'perfect') { await solveStop(page, part.id); return MAX[part.leg]; }
     return failStop(page, stop);
   }
-  const start = () => page.locator('.mg-intro .mg-start').click();
+  const start = () => startGame(page);
   let points;
   if (part.id === 'fw') {
     await playFirewall(page, mode === 'perfect' ? (p) => p.verdict : () => null);
