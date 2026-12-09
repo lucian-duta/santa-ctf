@@ -120,3 +120,13 @@ export async function zonesPart2(page) {
   for (const f of ZONES.flows) await page.locator(`[data-flow="${f.id}"][data-v="${f.allow ? 1 : 0}"]`).click();
   await page.locator('.zn-check').click();
 }
+
+// Incident response: pick the card with the given rule for each step (default: the right one).
+export async function playIr(page, pick = (turn) => turn.right, { steps = 6 } = {}) {
+  const { IR } = await import('../../js/games/ir-run.js');
+  for (let t = 0; t < steps; t++) {
+    const turn = IR.turns[t];
+    await page.locator(`.ir-opt[data-card="${pick(turn)}"]`).click();
+    await page.locator('.ir-next').click();
+  }
+}

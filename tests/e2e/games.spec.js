@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { watchErrors, startAt, hud, waitForStop, saved, playFirewall, ddPlace, ddWave, zonesPart1, zonesPart2 } from './helpers.js';
+import { watchErrors, startAt, hud, waitForStop, saved, playFirewall, ddPlace, ddWave, zonesPart1, zonesPart2, playIr } from './helpers.js';
 
 test.describe('Firewall rush', () => {
   test('perfect play scores 300 and flies on', async ({ page }) => {
@@ -98,7 +98,7 @@ test.describe('Network zones', () => {
     await zonesPart2(page);
     await expect(page.locator('.mg-end .mg-score b')).toHaveText('400');
     await page.locator('.mg-next').click();
-    await expect(page.locator('.mg-intro h2')).toHaveText(/Incident|Coming soon/, { timeout: 15_000 }).catch(() => {});
+    await expect(page.locator('.mg-intro h2')).toHaveText('Incident response', { timeout: 15_000 });
     expect(await hud(page)).toBe(400);
     expect(errors).toEqual([]);
   });
@@ -121,5 +121,35 @@ test.describe('Network zones', () => {
     await page.reload();
     await expect(page.locator('.mg-end .mg-note')).toContainText('reloaded');
     await expect(page.locator('.mg-end .mg-score b')).toHaveText('235');
+  });
+});
+
+test.describe('Incident response', () => {
+  test('perfect response scores 500 and lands Santa', async ({ page }) => {
+    const errors = watchErrors(page);
+    await startAt(page, 18);
+    await page.locator('.mg-intro .mg-start').click();
+    await expect(page.locator('.ir-host[data-state="infected"]')).toHaveCount(3);
+    await playIr(page);
+    await expect(page.locator('.mg-end .mg-score b')).toHaveText('500');
+    await expect(page.locator('.ir-host[data-state="infected"]')).toHaveCount(0);
+    await page.locator('.mg-next').click();
+    await expect(page.locator('#fTitle')).toHaveText('Santa made it home.', { timeout: 15_000 });
+    await expect(page.locator('#fScore')).toHaveText('500');
+    expect(errors).toEqual([]);
+  });
+
+  test('a wrong move spreads the infection; refresh keeps finished steps', async ({ page }) => {
+    await startAt(page, 18);
+    await page.locator('.mg-intro .mg-start').click();
+    await page.locator('.ir-opt[data-card="pay"]').click();
+    await expect(page.locator('.ir-result.bad')).toBeVisible();
+    await expect(page.locator('.ir-host[data-state="infected"]')).toHaveCount(4);
+    await page.locator('.ir-next').click();
+    await page.locator('.ir-opt[data-card="isolate"]').click();
+    await expect(page.locator('.ir-score')).toHaveText('80');
+    await page.reload();
+    await expect(page.locator('.mg-end .mg-note')).toContainText('reloaded');
+    await expect(page.locator('.mg-end .mg-score b')).toHaveText('80');
   });
 });

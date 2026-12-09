@@ -480,3 +480,41 @@ kbd { font: 600 13px var(--mono); padding: 1px 6px; border-radius: 5px; border: 
 .zn-msg { margin-right: auto; color: var(--ink); font-weight: 600; }
 
 .btn:disabled { opacity: .45; cursor: default; transform: none; box-shadow: none; }
+
+/* ---------- Incident response ---------- */
+.ir-body { flex: 1; min-height: 0; display: grid; grid-template-columns: 1.1fr 1fr; }
+.ir-map { position: relative; background: radial-gradient(circle at 50% 45%, #163550, #0b1e33 70%); display: grid; align-content: center; padding: 10px; }
+.ir-map svg { width: 100%; height: auto; max-height: 470px; }
+.ir-map.alarm { animation: alarm .7s ease-out; }
+@keyframes alarm { 0% { box-shadow: inset 0 0 0 0 rgba(214, 48, 58, .0); } 30% { box-shadow: inset 0 0 80px 10px rgba(214, 48, 58, .55); } 100% { box-shadow: inset 0 0 0 0 rgba(214, 48, 58, 0); } }
+.ir-link { stroke: #5ef2c2; stroke-width: 3; opacity: .55; transition: stroke .4s, opacity .4s; }
+.ir-link[data-state="infected"] { stroke: #ff5a5f; opacity: .9; stroke-dasharray: 8 6; animation: flow 1s linear infinite; }
+.ir-link[data-state="isolated"] { stroke: #ffc65c; opacity: .35; stroke-dasharray: 2 10; }
+@keyframes flow { to { stroke-dashoffset: -28; } }
+.ir-switch rect { fill: #24476a; stroke: #5ef2c2; stroke-width: 2; }
+.ir-switch text { fill: #d9e6f2; font: 600 14px var(--sans); text-anchor: middle; }
+.ir-host .ir-dot { fill: #e9f0f6; stroke: #5ef2c2; stroke-width: 4; transition: fill .5s, stroke .5s; }
+.ir-host .ir-pulse { fill: none; stroke: transparent; stroke-width: 3; }
+.ir-host .ir-ico { font-size: 22px; text-anchor: middle; }
+.ir-host .ir-label { fill: #d9e6f2; font: 600 12.5px var(--sans); text-anchor: middle; }
+.ir-host[data-state="infected"] .ir-dot { fill: #ffd6d8; stroke: #ff5a5f; }
+.ir-host[data-state="infected"] .ir-pulse { stroke: #ff5a5f; animation: pulse 1.2s ease-out infinite; transform-box: fill-box; transform-origin: center; }
+.ir-host[data-state="isolated"] .ir-dot { fill: #fff1cf; stroke: #ffc65c; stroke-dasharray: 6 4; }
+.ir-host[data-state="clean"] .ir-dot { fill: #d9f7ea; stroke: #1f9d6b; }
+.ir-host.changed .ir-dot { animation: pop .6s cubic-bezier(.2, 1.6, .4, 1); transform-box: fill-box; transform-origin: center; }
+.ir-offline .ir-dot { stroke: #9fb0c2; stroke-dasharray: 4 4; }
+@keyframes pulse { from { scale: 1; opacity: .9; } to { scale: 1.7; opacity: 0; } }
+@keyframes pop { 40% { scale: 1.25; } }
+.ir-legend { margin: 6px 0 0; display: flex; gap: 14px; justify-content: center; color: #c9d6e3; font-size: 13px; align-items: center; }
+.ir-legend .k { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: -8px; }
+.ir-legend .inf { background: #ff5a5f; } .ir-legend .iso { background: #ffc65c; } .ir-legend .ok { background: #1f9d6b; }
+.ir-panel { padding: 22px 26px; overflow: auto; display: grid; align-content: start; gap: 12px; }
+.ir-step { margin: 0; color: var(--muted); }
+.ir-situation { margin: 0; font: 600 22px/1.3 var(--serif); animation: rise .35s ease both; }
+.ir-ask { margin: 0; font-weight: 700; }
+.ir-result { border-radius: 12px; padding: 14px 16px; animation: rise .3s ease both; }
+.ir-result.good { background: #e3f6ee; border: 2px solid var(--ok); }
+.ir-result.bad { background: #fbe7e9; border: 2px solid var(--bad); }
+.ir-result h3 { margin: 0 0 6px; font: 600 22px var(--serif); }
+.ir-result p { margin: 0 0 6px; }
+@media (prefers-reduced-motion: reduce) { .ir-link[data-state="infected"] { animation: none; } }
