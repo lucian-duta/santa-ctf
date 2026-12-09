@@ -91,7 +91,7 @@ function mountPlay(container, run, { save, finish, askSkip }) {
   }
 
   function frame(now) {
-    if (!alive) return;
+    if (!alive || !root.isConnected) { alive = false; return; }   // the stage was cleared (e.g. Finish now): stop quietly
     const dt = now - last;
     last = now;
     const before = run.settled();

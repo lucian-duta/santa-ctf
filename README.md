@@ -1,85 +1,95 @@
 # Santa's Security Flight
 
-A Christmas security game for the CN6003 Computer and Network Security lab, mapped to CompTIA Security+ (SY0-701).
+A Christmas security game for the CN6003 Computer and Network Security lab (third year), mapped to CompTIA Security+ (SY0-701).
 
-Santa flies across an animated night sky and stops at 16 places on his route. Each stop has one security problem hidden in a picture. Teams **click the problem** for up to 100 points, then **pick the fix** for 50 more. A short card then explains the issue and names its Security+ objective.
+Santa flies an animated route over the North Pole. Along the way, teams find security problems in **15 stops** and play **4 mini-games**. The route gets harder as it goes:
 
-It runs entirely in the browser: no accounts, no installs, no database.
+| Leg | What teams do | Then |
+|---|---|---|
+| 1. Leaving the North Pole | 5 warm-up stops: one problem each, and the question says where to look | **Firewall rush**: allow or block packets against a rule sheet, against the clock |
+| 2. Over the cities | 5 stops with two problems each: raw email headers, a 200-line log hunt, a packet capture with a decoder, password hashes | **DDoS defence**: read the traffic monitor and place defences on a budget across 4 attack waves |
+| 3. The last chimneys | 5 harder stops: SQL injection in web logs, a broken certificate, Linux privilege escalation, building firewall rules, a tampered firmware update | **Network zones** (segment the network), then the finale, **Incident response** (ransomware, six decisions in order) |
+
+Everything runs in the browser: no accounts, no installs, no database.
 
 ## Pages
 
 | Page | Who uses it |
 |---|---|
-| `index.html` | Teams. The game itself. |
-| `instructor.html` | You. Briefing slides, the game address for the projector, the leaderboard and the answer key. |
+| `index.html` | Teams: the game. |
+| `instructor.html` | You: briefing slides, the game address for the projector, the leaderboard and the answer key. |
 
-## Running a session (about one hour)
+## Running a session (one hour)
 
-1. **Before class:** open `instructor.html` on the projector PC.
-2. **Briefing, 10–15 minutes:** click through the 8 slides (arrow keys, or click the slide). Slide 6 is a practice stop: ask the room where the problem is, click it, and pick the fix together.
-3. **Play, about 40 minutes:** the last slide shows the game address in large text. Each team opens it on **one computer**, types a team name and clicks *Take off*. Progress is saved in that browser, so a refresh or closed tab picks up where the team left off.
-4. **Call time:** teams that haven't finished click *Finish now*. Every team gets a score code, which they paste into the class chat.
-5. **Rank:** open *Leaderboard and answers*, paste in all the messages, and click *Rank teams*. Highest score wins, and ties go to the faster team. Codes edited after they were issued are listed under "Not counted".
-6. **Debrief:** the *Answer key* section lists every stop with its Security+ objective and answer.
+1. **Before class:** open `instructor.html` on the projector PC and do the rehearsal checklist below.
+2. **Briefing, 10–15 minutes:** click through the 9 slides (arrow keys, or click the slide). Slide 7 is a practice stop: ask the room where the problem is, click it, and pick the fix together.
+3. **Play, about 40 minutes:** the last slide shows the game address in large text. Each team opens it on **one computer**, types a team name and clicks *Take off*.
+   - Most teams will not finish everything, and that is by design: rank by points.
+   - Progress is saved as they go. A refresh, a closed tab or a crashed browser picks up exactly where the team left off. Refreshing never gives a retry: a mini-game interrupted by a reload ends with the points scored so far.
+4. **Call time:** teams click *Finish now* (it keeps the points from the stop they are on) and paste their score code into the class chat.
+5. **Rank:** open *Leaderboard and answers*, paste in all the chat messages and click *Rank teams*. Highest score wins, and equal scores go to the faster team. Codes edited after they were issued are listed under "Not counted".
+6. **Debrief:** the *Answer key* lists all 19 parts with their Security+ objectives and answers.
 
-To reuse a lab PC for another team, click *Start over* in the bottom corner of the game.
+To reuse a lab PC for another class, click *Start over* in the bottom corner of the game.
+
+If anything ever goes wrong inside a stop or mini-game, the team sees "Something went wrong at this stop. Your points so far are saved." and a *Continue* button. The flight always carries on.
 
 ## Scoring
 
 | | Points |
 |---|---|
-| Spot it first time | 100 |
-| After one wrong click | 70 |
-| After two wrong clicks | 50 |
-| Third wrong click: the problem is shown | 30 |
-| Right fix (one try) | +50 |
+| Each problem found first time | 100 |
+| After one / two wrong clicks | 70 / 50 |
+| Shown after too many wrong clicks | 30 |
+| Right fix (one try) | +50 in leg 1, +100 in legs 2 and 3 |
+| Hint | −25% of that stop per hint |
+| Skip | 0 for that part, with no way back |
+| Firewall rush / DDoS defence / Network zones / Incident response | up to 300 / 400 / 400 / 500 |
 
-16 stops, 2,400 points maximum.
+**5,850 points maximum.**
 
-## The stops
+Answers are deliberately not in this README, because the repository is public. They are in the instructor page's answer key.
 
-| # | Stop | Security+ topic |
-|---|---|---|
-| 1 | Santa's inbox | 2.2 Phishing |
-| 2 | Something in the stable | 2.2 Removable media and baiting |
-| 3 | The workshop door | 1.2 Physical security |
-| 4 | Elf Pepper's desk | 4.6 Identity and access management |
-| 5 | Santa's office | 5.6 Security awareness |
-| 6 | Workshop router settings | 2.5 Hardening |
-| 7 | Workshop Wi-Fi | 4.1 Wireless security |
-| 8 | Network traffic | 4.5 Secure protocols |
-| 9 | Login log | 2.4 Indicators of malicious activity |
-| 10 | Password database | 1.4 Hashing and salting |
-| 11 | The "secret" message | 1.4 Encoding vs encryption |
-| 12 | Naughty-or-Nice search | 2.3 Web vulnerabilities |
-| 13 | Workshop website source | 2.3 Secrets in client code |
-| 14 | Toy order form | 4.1 Server-side validation |
-| 15 | Sleigh server scan | 4.3 Vulnerability management |
-| 16 | Gift-list server | 3.4 Resilience and recovery |
+## Rehearsal checklist (do this before every session)
 
-Answers are deliberately not in this README, because the repository is public. They're in the instructor page's answer key.
+- [ ] Play the first few stops and one mini-game on an actual lab PC, in **each browser the lab has** (Chrome, Edge, Firefox).
+- [ ] Open `instructor.html` on the projector at full screen. Check the slides and the game address are readable from the back of the room.
+- [ ] Paste the score code from your test run into the leaderboard and check it ranks.
+- [ ] Click *Start over* on every PC you tested on, so students start fresh.
+- [ ] If you edited anything, run the automated tests (below) before class.
 
 ## Publishing on GitHub Pages
 
-1. Create a new repository on GitHub and push this folder to it (`git remote add origin …`, then `git push -u origin main`).
-2. In the repository, go to **Settings → Pages**, choose **Deploy from a branch**, branch `main`, folder `/ (root)`, and save.
-3. After a minute the game is live at `https://<your-username>.github.io/<repo-name>/`, and the instructor page is at `…/instructor.html`.
+1. Create a repository on GitHub and push this folder to it: `git remote add origin …`, then `git push -u origin main`.
+2. In the repository, go to **Settings → Pages**, choose **Deploy from a branch**, select branch `main` and folder `/ (root)`, and save.
+3. After a minute the game is live at `https://<your-username>.github.io/<repo-name>/`, with the instructor page at `…/instructor.html`.
 
 The game must be opened from a web address, not by double-clicking the file, because it uses JavaScript modules.
 
-## Testing locally
+## Testing
 
 ```bash
-python3 -m http.server 8000
-# game:       http://localhost:8000/
-# instructor: http://localhost:8000/instructor.html
-npm test   # unit tests for scoring, score codes, leaderboard, progress and scene rules (Node 20+)
+python3 -m http.server 8000      # then open http://localhost:8000/ and /instructor.html
+
+npm install                      # once: installs Playwright (used for tests only, never by the game)
+npx playwright install chromium firefox webkit
+npm test                         # unit tests: every scoring rule, plus random-play tests for every stop and mini-game
+npm run test:e2e                 # plays the whole game in Chromium, Firefox and WebKit
+npm run test:all                 # both
 ```
 
-## Note on honesty
+The browser tests include:
 
-Everything runs in the browser, so a determined student can find the answers in the page source, and the score code check only catches casual edits. The briefing's rules slide says digging through the source counts as cheating.
+- a perfect run (exactly 5,850)
+- an everything-skipped run
+- an everything-wrong run
+- a refresh in the middle of every one of the 19 parts
+- *Finish now* at several points
+- a reduced-motion run
+- a small-window check
+
+They fail on any JavaScript error.
 
 ## The classic version
 
-The earlier CTF-style version of this challenge (flags, QR codes, file forensics) is kept in `classic/`. That folder is excluded from git so its answers are never published.
+The earlier CTF-style version of this challenge (flags, QR codes, file forensics) is kept in `classic/`. That folder is excluded from git, so its answers and passphrase are never published.

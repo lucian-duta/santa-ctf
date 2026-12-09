@@ -69,6 +69,7 @@ export async function startAt(page, index, team = 'Test Crew', { reduced = true,
 export async function solveRules(page, cards) {
   await waitForStop(page, 's14');
   for (const [i, c] of cards.entries()) {
+    if (await page.locator(`.rb-card[data-card="${c}"][aria-disabled="true"]`).count()) continue;   // already placed (e.g. resumed)
     await page.locator(`.rb-card[data-card="${c}"]`).click();
     await page.locator(`.rb-slot[data-slot="${i}"]`).click();
   }

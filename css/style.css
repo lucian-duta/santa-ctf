@@ -291,7 +291,8 @@ body.instructor .sleigh { top: 2%; left: 86%; width: 200px; }
 .stop-count { margin: 0; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
 .stop-gate { border: 2px solid var(--gold); background: #fff8e6; border-radius: 12px; padding: 14px; animation: rise .3s ease both; }
 .stop-gate h3 { margin: 0 0 10px; font: 600 19px/1.25 var(--serif); }
-.stop-tools { margin-top: auto; display: flex; gap: 16px; flex-wrap: wrap; padding-top: 6px; }
+/* pinned to the bottom of the panel, so hint and skip stay reachable however long the panel gets */
+.stop-tools { margin-top: auto; display: flex; gap: 16px; flex-wrap: wrap; padding: 8px 0 2px; position: sticky; bottom: -28px; background: var(--snow); box-shadow: 0 -10px 12px -8px rgba(26, 36, 51, .12); }
 .stop-tools .linkish { color: var(--muted); padding: 4px 0; }
 .stop-tools .linkish:hover:not(:disabled) { color: var(--ink); }
 .stop-tools .linkish:disabled { opacity: .5; cursor: default; text-decoration: none; }
