@@ -3,6 +3,7 @@
 import { createStopRun } from './stop-run.js';
 import { mountFilter, mountDecoder } from './panels.js';
 import { FIX_POINTS_BY_LEG } from './scoring.js';
+import { once } from './games/common.js';
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const reduced = () => globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -84,7 +85,7 @@ export function renderStop(container, stop, opts = {}) {
     if (hb) {
       const left = stop.hints.length - run.hintsUsed();
       hb.textContent = left ? `Hint (−25% of this stop)${stop.hints.length > 1 ? `, ${left} left` : ''}` : 'No hints left';
-      hb.disabled = !left || ['done', 'skipped'].includes(run.phase);
+      hb.disabled = !run.canHint();
     }
     $('.hint-list').innerHTML = run.hintTexts().map((h) => `<li>${esc(h)}</li>`).join('');
     const sk = $('.skip-btn');
@@ -95,7 +96,7 @@ export function renderStop(container, stop, opts = {}) {
       const g = stop.problems.find((p) => p.id === run.gateProblem()).gate;
       if (gateEl.dataset.for !== run.gateProblem()) {
         gateEl.dataset.for = run.gateProblem();
-        gateEl.innerHTML = `<h3>${esc(g.question)}</h3><div class="opts">${g.options.map((o, i) => `<button class="opt" data-g="${i}">${esc(o)}</button>`).join('')}</div>`;
+        gateEl.innerHTML = `<h3>${esc(g.question)}</h3><div class="opts">${g.options.map((o, i) => `<button class="opt" data-g="${i}"${run.triedGateOptions().includes(i) ? ' disabled' : ''}>${esc(o)}</button>`).join('')}</div>`;
       }
     }
     fixEl.hidden = !['fix', 'done'].includes(run.phase);
@@ -126,7 +127,17 @@ export function renderStop(container, stop, opts = {}) {
     if (run.phase === 'fix') fixEl.querySelector('.opt')?.focus({ preventScroll: true });
   }
 
-  art.addEventListener('click', (e) => { const el = e.target.closest('[data-hot]'); if (el && art.contains(el)) hit(el); });
+  // In stops where text can be copied (log hunts), a click that ends a text selection, or is part of a double-click,
+  // is copying, not answering: single clicks are confirmed after a short pause.
+  let pendingClick = null;
+  art.addEventListener('click', (e) => {
+    const el = e.target.closest('[data-hot]');
+    if (!el || !art.contains(el)) return;
+    if (!art.classList.contains('selectable')) { hit(el); return; }
+    if (e.detail > 1) { clearTimeout(pendingClick); return; }
+    if (String(getSelection?.() ?? '').trim()) return;
+    pendingClick = setTimeout(() => { if (!String(getSelection?.() ?? '').trim() && el.isConnected) hit(el); }, 300);
+  });
   art.addEventListener('keydown', (e) => {
     const el = e.target.closest?.('[data-hot]');
     if (el && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); if (!e.repeat) hit(el); }
@@ -160,7 +171,7 @@ export function renderStop(container, stop, opts = {}) {
     learnEl.scrollIntoView({ block: 'nearest', behavior: reduced() ? 'auto' : 'smooth' });
   });
 
-  $('.hint-btn')?.addEventListener('click', () => { if (run.useHint()) changed(); });
+  $('.hint-btn')?.addEventListener('click', once(() => { if (run.useHint()) changed(); }));
 
   $('.skip-btn')?.addEventListener('click', async () => {
     const ok = confirm ? await confirm('Skip this stop?', 'You get 0 points for it, including anything already found, and you cannot come back.', 'Skip it') : true;

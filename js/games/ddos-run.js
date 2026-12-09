@@ -12,18 +12,18 @@ export const SLOTS = [
 export const DDOS = {
   budget: 10, planMs: 20_000, waveMs: 25_000,
   cards: {
-    scrub: { label: 'Upstream scrubbing (ISP)', cost: 4, slots: ['edge'], stops: 1, text: 'Filters network floods such as UDP and amplification traffic before it reaches you.' },
-    rate: { label: 'Rate limiting per source IP', cost: 2, slots: ['perimeter'], stops: 3, text: 'Caps how many requests each IP address can send.' },
-    waf: { label: 'Web application firewall', cost: 3, slots: ['perimeter', 'proxy'], stops: null, text: 'Blocks malicious request patterns such as SQL injection and XSS.' },
-    syn: { label: 'SYN cookies', cost: 1, slots: ['proxy'], stops: 2, text: 'Answers connection requests without keeping half-open connections.' },
-    rproxy: { label: 'Reverse proxy with timeouts', cost: 2, slots: ['proxy'], stops: 4, text: 'Holds client connections and drops ones that are too slow.' },
+    scrub: { label: 'Upstream scrubbing (ISP)', cost: 4, slots: ['edge'], stops: 1, text: 'Drops UDP floods and reflected (amplified) replies before they reach you. It does not track TCP connections.' },
+    rate: { label: 'Rate limiting per source IP', cost: 2, slots: ['perimeter'], stops: 3, text: 'Caps how many HTTP requests per second each IP address can make.' },
+    waf: { label: 'Web application firewall', cost: 3, slots: ['perimeter', 'proxy'], stops: null, text: 'Blocks malicious request patterns such as SQL injection and XSS. It does not limit traffic volume.' },
+    syn: { label: 'SYN cookies', cost: 1, slots: ['proxy'], stops: 2, text: 'Answers TCP connection requests without holding half-open connections in memory.' },
+    rproxy: { label: 'Reverse proxy with timeouts', cost: 2, slots: ['proxy'], stops: 4, text: 'Holds client connections itself and drops ones that send too slowly.' },
     big: { label: 'Bigger server', cost: 5, slots: ['edge', 'perimeter', 'proxy'], stops: null, text: 'More CPU and memory for the web server.' },
   },
   waves: [
     { name: 'Wave 1', kind: 'udp', monitor: ['Inbound traffic: 9.2 Gbps (normal: 0.3 Gbps)', '94% UDP, from source ports 123 and 53 (NTP and DNS replies nobody asked for)', 'About 30,000 different source addresses'] },
-    { name: 'Wave 2', kind: 'syn', monitor: ['TCP SYN packets: 480,000 per second', '96% of connections stay half-open (no final ACK)', 'Bandwidth is normal; the connection table is full'] },
+    { name: 'Wave 2', kind: 'syn', monitor: ['TCP SYN packets: 480,000 per second, from spoofed (random) source addresses', '96% of connections stay half-open (no final ACK)', 'Bandwidth is normal; the connection table is full'] },
     { name: 'Wave 3', kind: 'http', monitor: ['HTTP GET requests: 20,000 per second, all to /search?q=…', 'Only 40 source IPs, each sending about 500 requests per second', 'Requests look well-formed: no attack strings'] },
-    { name: 'Wave 4', kind: 'slow', monitor: ['1,800 connections open for over 5 minutes', 'Each one sends a single header line every 10 seconds', 'Requests never finish; real visitors get no free connections'] },
+    { name: 'Wave 4', kind: 'slow', monitor: ['1,800 connections open for over 5 minutes, from about 1,500 different IPs', 'Each one sends a single header line every 10 seconds', 'Requests per second are tiny; real visitors get no free connections'] },
   ],
 };
 

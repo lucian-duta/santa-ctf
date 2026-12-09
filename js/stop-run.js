@@ -7,8 +7,8 @@ const findPoints = (wrong) => (wrong >= FIND_BY_WRONG.length ? REVEAL_POINTS : F
 
 export function createStopRun(stop, snapshot = null) {
   const s = snapshot
-    ? { ...snapshot, tried: new Set(snapshot.tried), found: { ...snapshot.found }, revealed: [...snapshot.revealed] }
-    : { phase: 'find', wrongSince: 0, tried: new Set(), found: {}, revealed: [], gate: null, hints: 0, fix: null };
+    ? { triedGate: [], ...snapshot, tried: new Set(snapshot.tried), found: { ...snapshot.found }, revealed: [...snapshot.revealed], triedGate: [...(snapshot.triedGate ?? [])] }
+    : { phase: 'find', wrongSince: 0, tried: new Set(), found: {}, revealed: [], gate: null, triedGate: [], hints: 0, fix: null };
   const revealAfter = stop.revealAfter ?? 3;
   const problem = (id) => stop.problems.find((p) => p.id === id);
   const unfound = () => stop.problems.filter((p) => !(p.id in s.found)).map((p) => p.id);
@@ -18,6 +18,7 @@ export function createStopRun(stop, snapshot = null) {
     if (revealed) s.revealed.push(id);
     s.wrongSince = 0;
     s.gate = null;
+    s.triedGate = [];
     s.phase = unfound().length ? 'find' : 'fix';
     return { event: revealed ? 'revealed' : 'found', problem: id, points };
   }
@@ -51,11 +52,15 @@ export function createStopRun(stop, snapshot = null) {
       if (s.phase !== 'gate') return { event: 'ignored' };
       const id = s.gate;
       if (i === problem(id).gate.answer) return find(id, findPoints(s.wrongSince));
+      if (s.triedGate.includes(i)) return { event: 'ignored' };   // the same wrong answer only counts once
+      s.triedGate.push(i);
       return wrong(id);
     },
 
+    // Hints help with finding problems, so they are offered only while there is something left to find.
+    canHint: () => ['find', 'gate'].includes(s.phase) && s.hints < stop.hints.length,
     useHint() {
-      if (['done', 'skipped'].includes(s.phase) || s.hints >= stop.hints.length) return null;
+      if (!run.canHint()) return null;
       s.hints++;
       return { text: stop.hints[s.hints - 1], index: s.hints - 1 };
     },
@@ -87,8 +92,9 @@ export function createStopRun(stop, snapshot = null) {
     wrongCount: () => s.wrongSince,
     fixResult: () => s.fix,
     triedKeys: () => [...s.tried],
+    triedGateOptions: () => [...s.triedGate],
 
-    snapshot: () => ({ ...s, tried: [...s.tried], found: { ...s.found }, revealed: [...s.revealed] }),
+    snapshot: () => ({ ...s, tried: [...s.tried], found: { ...s.found }, revealed: [...s.revealed], triedGate: [...s.triedGate] }),
   };
   return run;
 }

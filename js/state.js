@@ -55,7 +55,7 @@ export function createState(storage = safeLocalStorage(), now = Date.now) {
     },
 
     savePending(id, snapshot) {
-      if (state.isFinished()) return;
+      if (state.isFinished() || results().some((r) => r.id === id)) return;   // a finished part can never overwrite the current one
       state.data.pending = { id, snapshot };
       save();
     },

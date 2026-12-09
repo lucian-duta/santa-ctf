@@ -63,7 +63,7 @@ export const LEG2 = [
       <div class="sc-code sc-mono sc-headers">
         <div ${hot('envelope')}>Return-Path: &lt;bounce@northpo1e-helpdesk.xyz&gt;</div>
         <div ${hot('envelope')}>Received: from mail.northpo1e-helpdesk.xyz (203.0.113.77) by mx.northpole.np; Tue, 23 Dec 06:12:03</div>
-        <div ${D}>Received: from localhost (127.0.0.1) by mail.northpo1e-helpdesk.xyz; Tue, 23 Dec 06:12:01</div>
+        <div ${hot('envelope')}>Received: from localhost (127.0.0.1) by mail.northpo1e-helpdesk.xyz; Tue, 23 Dec 06:12:01</div>
         <div ${hot('dmarc')}>Authentication-Results: mx.northpole.np; spf=pass smtp.mailfrom=northpo1e-helpdesk.xyz; dkim=none; dmarc=fail (p=none) header.from=northpole.np</div>
         <div ${hot('envelope')}>From: "North Pole IT" &lt;it@northpole.np&gt;</div>
         <div ${D}>To: santa@northpole.np</div>

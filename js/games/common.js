@@ -3,6 +3,17 @@
 export const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 export const reduced = () => globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
+// Ignores repeat activations within `ms`, so a double-click (or two team members clicking at once) counts once.
+export function once(fn, ms = 600) {
+  let last = -Infinity;
+  return (...args) => {
+    const now = performance.now();
+    if (now - last < ms) return;
+    last = now;
+    fn(...args);
+  };
+}
+
 // Lets the player move an item to a target either by dragging it or by clicking it, then clicking the target.
 // sources/targets are CSS selectors inside root. onPlace(sourceEl, targetEl) decides what happens.
 export function pickPlace(root, { sources, targets, onPlace }) {

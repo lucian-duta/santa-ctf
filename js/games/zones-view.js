@@ -68,6 +68,7 @@ function mountPlay(container, run, { save, finish, askSkip }) {
     sources: '.zn-dev', targets: '.zn-zone',
     onPlace: (dev, zone) => {
       if (run.place(dev.dataset.dev, zone.dataset.zone)) {
+        version++;
         msg = '';
         save(); draw();
         container.querySelector(`.zn-dev[data-dev="${dev.dataset.dev}"]`)?.classList.add('snap');
@@ -78,9 +79,16 @@ function mountPlay(container, run, { save, finish, askSkip }) {
     const b = e.target.closest('[data-flow]');
     if (!b) return;
     run.setFlow(b.dataset.flow, b.dataset.v === '1');
+    version++;
     save(); draw();
   });
+  // A repeat Check with nothing changed, straight after the last one, is a double-click: ignore it.
+  // (After a pause it is allowed, so a team can always move on even without moving anything.)
+  let version = 0, checkedAt = { version: -1, time: -Infinity };
+  const changedSinceCheck = () => version !== checkedAt.version || performance.now() - checkedAt.time > 1500;
   $('.zn-check').addEventListener('click', () => {
+    if (!changedSinceCheck()) return;
+    checkedAt = { version, time: performance.now() };
     if (run.part() === 1) {
       const res = run.check();
       if (!res) return;

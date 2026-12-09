@@ -153,3 +153,24 @@ test('monkey: random legal play always ends in range and never throws', () => {
     assert.ok(['done', 'skipped'].includes(r.phase), `stuck in ${r.phase}`);
   }
 });
+
+test('hints are not offered once every problem is found (fix question), but are during a gate', () => {
+  const r = createStopRun(STOP);
+  r.click('a'); r.click('b');
+  assert.equal(r.phase, 'gate');
+  assert.ok(r.useHint());
+  r.answerGate(1); r.click('c');
+  assert.equal(r.phase, 'fix');
+  assert.equal(r.useHint(), null);
+  assert.equal(r.canHint(), false);
+});
+
+test('a wrong gate option counts once, even after a reload', () => {
+  const r = createStopRun(STOP);
+  r.click('b');
+  assert.equal(r.answerGate(0).event, 'wrong');
+  const r2 = createStopRun(STOP, JSON.parse(JSON.stringify(r.snapshot())));
+  assert.equal(r2.answerGate(0).event, 'ignored');
+  assert.equal(r2.wrongCount(), 1);
+  assert.deepEqual(r2.triedGateOptions(), [0]);
+});

@@ -1,6 +1,6 @@
 // s14 view: a rule-card tray, a 3-slot rule list above a fixed default deny, a Test button and Submit.
 import { createRulesRun } from './rules-run.js';
-import { pickPlace, esc, reduced } from '../games/common.js';
+import { pickPlace, esc, reduced, once } from '../games/common.js';
 
 const icon = (action) => (action === 'allow' ? '✓' : '⛔');
 
@@ -81,7 +81,7 @@ export function renderRules(container, stop, opts = {}) {
     lastTest = null;
     changed();
   });
-  $('.rb-test').addEventListener('click', () => {
+  $('.rb-test').addEventListener('click', once(() => {
     const t = run.test();
     if (!t) return;
     lastTest = t;
@@ -89,7 +89,7 @@ export function renderRules(container, stop, opts = {}) {
     status.className = 'stop-status';
     status.textContent = t.cost ? `Test run (−${t.cost} points).` : 'Test run (free).';
     changed();
-  });
+  }));
   $('.rb-submit').addEventListener('click', async () => {
     const ok = confirm ? await confirm('Submit these rules?', 'You can only submit once. Your rules will be checked against all four connections.', 'Submit') : true;
     if (!ok) return;
@@ -102,7 +102,7 @@ export function renderRules(container, stop, opts = {}) {
     changed();
     $('.stop-learn .next').focus({ preventScroll: true });
   });
-  $('.hint-btn').addEventListener('click', () => { if (run.useHint()) changed(); });
+  $('.hint-btn').addEventListener('click', once(() => { if (run.useHint()) changed(); }));
   $('.skip-btn')?.addEventListener('click', async () => {
     const ok = confirm ? await confirm('Skip this stop?', 'You get 0 points for it and cannot come back.', 'Skip it') : true;
     if (!ok || run.phase !== 'build') return;

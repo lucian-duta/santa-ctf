@@ -1,6 +1,6 @@
 // Mini-game 1 view: rule sheet on the left, a lane where packets slide toward the firewall, Allow / Block below.
 import { createFirewallRun, FIREWALL, MAX_POINTS } from './firewall-run.js';
-import { runGame, esc, reduced } from './common.js';
+import { runGame, esc, reduced, once } from './common.js';
 
 const label = (p) => `<b>${p.proto} ${p.port}</b><span>${p.src} → ${p.dst}</span>`;
 const fmt = (ms) => `${Math.max(0, Math.ceil(ms / 1000))}s`;
@@ -41,7 +41,10 @@ function mountPlay(container, run, { save, finish, askSkip }) {
   const els = new Map();     // packet id → element on screen
   let alive = true, last = performance.now();
 
-  function decide(choice) {
+  // One decision per 200 ms: a double-click or two people pressing at once must not decide the next packet too.
+  const decide = once((choice) => decideNow(choice), 200);
+  function decideNow(choice) {
+    if (!root.isConnected) return;
     const res = run.decide(choice);
     if (res.event !== 'decided') return;
     const el = els.get(res.packet);
@@ -103,7 +106,7 @@ function mountPlay(container, run, { save, finish, askSkip }) {
   }
 
   const onKey = (e) => {
-    if (!alive || e.repeat || document.querySelector('dialog[open]')) return;
+    if (!alive || !root.isConnected || e.repeat || document.querySelector('dialog[open]')) return;
     if (e.key === 'a' || e.key === 'A') decide('allow');
     if (e.key === 'b' || e.key === 'B') decide('block');
   };

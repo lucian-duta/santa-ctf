@@ -91,3 +91,11 @@ test('corrupt saved data starts fresh', () => {
   const st = memStore(); st.setItem('santa-flight-v2', '{not json');
   assert.equal(createState(st).data.team, null);
 });
+
+test('savePending ignores parts that are already recorded', () => {
+  const st = memStore(); const s = createState(st); s.register('A');
+  s.recordPart('fw', { points: 100 });
+  s.savePending('s06', { x: 1 });
+  s.savePending('fw', { stray: true });
+  assert.deepEqual(createState(st).pendingFor('s06'), { x: 1 });
+});
