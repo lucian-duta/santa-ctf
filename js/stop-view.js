@@ -46,6 +46,7 @@ export function renderStop(container, stop, opts = {}) {
   const gateEl = $('.stop-gate'), fixEl = $('.stop-fix'), learnEl = $('.stop-learn');
   const hots = [...art.querySelectorAll('[data-hot]')];
   hots.forEach((el, i) => { el.dataset.key = el.dataset.key ?? String(i); el.tabIndex = 0; el.setAttribute('role', 'button'); });
+  if (stop.panels?.length) art.classList.add('selectable'); // so text can be copied into the filter or decoder
   if (stop.panels?.includes('filter')) mountFilter(art.querySelector('.stop-art-inner'));
   if (stop.panels?.includes('decoder')) mountDecoder(art);
 

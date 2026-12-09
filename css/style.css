@@ -324,3 +324,14 @@ body.instructor .sleigh { top: 2%; left: 86%; width: 200px; }
 .route li.leg-start { margin-left: 18px; }
 .route li.skip { background: transparent; border-color: rgba(244, 248, 251, .35); border-style: dashed; }
 .route li.err { background: var(--bad); border-color: var(--bad); }
+
+/* leg 2 mock-ups */
+.sc-scroll { max-height: min(380px, 52vh); overflow: auto; background: #fff; border-radius: 8px; }
+.sc-line { padding: 2px 8px !important; font-size: 12.5px; white-space: pre-wrap; border-radius: 3px; }
+.sc-line:nth-child(odd) { background: #f6f8fa; }
+.sc-line .ln { display: inline-block; width: 3.2em; color: #9aa6b2; user-select: none; }
+.sc-headers > div { font-size: 13px; overflow-wrap: anywhere; }
+.sc-small td, .sc-small th { font-size: 12.5px; padding: 7px 8px; }
+.sc-small td:last-child { overflow-wrap: anywhere; }
+
+.stop-art.selectable { user-select: text; -webkit-user-select: text; }

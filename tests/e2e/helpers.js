@@ -35,6 +35,7 @@ export async function clickHot(page, sel) {
 export async function solveStop(page, id, { flyOn = true } = {}) {
   const stop = STOPS[id];
   await waitForStop(page, id);
+  if (await page.locator('.panel-filter input').count()) await page.fill('.panel-filter input', '');
   for (const p of stop.problems) {
     if (await page.locator(`.stop-art [data-hot="${p.id}"].found`).count()) continue;
     await clickHot(page, `[data-hot="${p.id}"]`);
@@ -50,3 +51,15 @@ export async function skipPart(page) {
 }
 
 export const saved = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('santa-flight-v2')));
+
+// Starts a team part-way along the route by writing a save: every part before `index` recorded with 0 points.
+export async function startAt(page, index, team = 'Test Crew', { reduced = true } = {}) {
+  const { ROUTE } = await import('../../js/route.js');
+  if (reduced) await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  await page.evaluate(({ results, team }) => {
+    localStorage.clear();
+    localStorage.setItem('santa-flight-v2', JSON.stringify({ team, start: Date.now(), results, pending: null, errors: [], finishedAt: null }));
+  }, { team, results: ROUTE.slice(0, index).map((p) => ({ id: p.id, points: 0, skipped: false, hints: 0 })) });
+  await page.reload();
+}

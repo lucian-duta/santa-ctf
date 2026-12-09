@@ -5,7 +5,7 @@ export function mountFilter(host) {
   const lines = [...host.querySelectorAll('[data-line]')];
   const bar = document.createElement('div');
   bar.className = 'panel-filter';
-  bar.innerHTML = `<label>Filter <input type="search" placeholder="e.g. an IP address or a word" autocomplete="off" spellcheck="false"></label><span class="panel-count"></span>`;
+  bar.innerHTML = `<label>Filter <input type="search" placeholder="IP address, user or word" autocomplete="off" spellcheck="false"></label><span class="panel-count"></span>`;
   host.prepend(bar);
   const input = bar.querySelector('input'), count = bar.querySelector('.panel-count');
   const apply = () => {
