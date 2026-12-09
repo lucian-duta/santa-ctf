@@ -53,9 +53,10 @@ export async function skipPart(page) {
 export const saved = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('santa-flight-v2')));
 
 // Starts a team part-way along the route by writing a save: every part before `index` recorded with 0 points.
-export async function startAt(page, index, team = 'Test Crew', { reduced = true } = {}) {
+export async function startAt(page, index, team = 'Test Crew', { reduced = true, clock = false } = {}) {
   const { ROUTE } = await import('../../js/route.js');
   if (reduced) await page.emulateMedia({ reducedMotion: 'reduce' });
+  if (clock) await page.clock.install();
   await page.goto('/');
   await page.evaluate(({ results, team }) => {
     localStorage.clear();
@@ -74,4 +75,23 @@ export async function solveRules(page, cards) {
   await page.locator('.rb-submit').click();
   await page.locator('#confirm .yes').click();
   await page.locator('.stop-learn .next').click();
+}
+
+// Plays Firewall rush with the fake clock. decide(packet) returns 'allow' | 'block' | null (let it pass).
+export async function playFirewall(page, decide, { stopAfter = Infinity } = {}) {
+  const { FIREWALL } = await import('../../js/games/firewall-run.js');
+  await page.locator('.mg-intro .mg-start').click();
+  let n = 0;
+  for (let guard = 0; guard < 2000; guard++) {
+    if (await page.locator('.mg-end').count()) break;
+    const id = await page.locator('.pk.next:not([data-stamp])').first().getAttribute('data-id', { timeout: 50 }).catch(() => null);
+    if (id && n < stopAfter) {
+      const choice = decide(FIREWALL.packets[Number(id) - 1]);
+      if (choice) { await page.keyboard.press(choice === 'allow' ? 'a' : 'b'); n++; continue; }
+    }
+    if (n >= stopAfter) return n;
+    await page.clock.runFor(250);
+  }
+  await page.locator('.mg-end').waitFor();
+  return n;
 }

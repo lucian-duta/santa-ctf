@@ -76,3 +76,47 @@ export function endCard(container, { title, points, max, lines = [], note = '' }
   b.focus({ preventScroll: true });
   return new Promise((r) => b.addEventListener('click', r, { once: true }));
 }
+
+// Runs a mini-game's life cycle around a pure run object:
+//   intro card → play (the game's own view) → end card → onDone.
+// A reload during play ends the game with the points banked so far (refreshing can never be a retry).
+// Skip is offered on the intro and during play, and scores 0.
+export function runGame(container, { run, title, kicker, introText, max, mountPlay, endLines = () => [], endTitle = () => title, onEvent, onDone, confirm }) {
+  const save = () => onEvent?.(run);
+  const done = (skipped = false) => onDone?.({ points: skipped ? 0 : run.banked(), skipped, hints: 0 });
+  let stopPlay = () => {};
+
+  async function askSkip() {
+    const ok = confirm ? await confirm('Skip this mini-game?', 'You get 0 points for it, including any already scored, and you cannot come back.', 'Skip it') : true;
+    if (!ok || run.isDone() || run.phase === 'skipped') return;
+    stopPlay();
+    run.skip();
+    save();
+    done(true);
+  }
+
+  async function finish(note = '') {
+    stopPlay();
+    save();
+    await endCard(container, { title: endTitle(run), points: run.banked(), max, lines: endLines(run), note });
+    done(false);
+  }
+
+  (async () => {
+    if (run.phase === 'skipped') return done(true);
+    if (run.phase === 'done') return finish();
+    if (run.phase !== 'intro') {
+      run.end?.();
+      return finish('The page was reloaded, so this mini-game ended with the points you had at that moment.');
+    }
+    const started = introCard(container, { title, kicker, text: introText, startLabel: 'Start',
+      extra: '<button class="linkish mg-skip" type="button">Skip this mini-game (0 points)</button>' });
+    container.querySelector('.mg-skip').addEventListener('click', askSkip);
+    await started;
+    if (run.phase === 'skipped') return;
+    run.start();
+    save();
+    stopPlay = mountPlay(container, run, { save, finish, askSkip }) ?? (() => {});
+  })();
+  return run;
+}

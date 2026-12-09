@@ -1,0 +1,117 @@
+// Mini-game 1 view: rule sheet on the left, a lane where packets slide toward the firewall, Allow / Block below.
+import { createFirewallRun, FIREWALL, MAX_POINTS } from './firewall-run.js';
+import { runGame, esc, reduced } from './common.js';
+
+const label = (p) => `<b>${p.proto} ${p.port}</b><span>${p.src} → ${p.dst}</span>`;
+const fmt = (ms) => `${Math.max(0, Math.ceil(ms / 1000))}s`;
+
+export function playFirewall(container, { snapshot, confirm, onEvent, onDone }) {
+  const run = createFirewallRun(FIREWALL, snapshot);
+  return runGame(container, {
+    run, max: MAX_POINTS, onEvent, onDone, confirm,
+    kicker: 'Mini-game 1 of 4', title: 'Firewall rush',
+    introText: `<p>Packets are racing toward the workshop firewall. For each one, check the rule sheet and decide: <b>Allow</b> or <b>Block</b>.</p>
+      <ul><li>Right call: +15</li><li>Blocking good traffic: −10</li><li>Letting an attack in (a <b>breach</b>): −20</li><li>A packet that reaches the wall undecided: 0 if it was legitimate, a breach if it wasn't</li></ul>
+      <p>The highlighted packet is always the one your next decision applies to. Keys: <kbd>A</kbd> allow, <kbd>B</kbd> block. About 70 seconds; it speeds up.</p>`,
+    endTitle: (r) => (r.breaches() ? `${r.breaches()} breach${r.breaches() > 1 ? 'es' : ''} got through` : 'Not a single breach'),
+    endLines: (r) => r.review().slice(0, 8).map((p) =>
+      `<span class="sc-mono">${p.proto} ${p.port} ${p.src} → ${p.dst}</span>: should be <b>${p.verdict === 'allow' ? 'allowed' : 'blocked'}</b> (rule ${p.rule})${p.decided ? '' : ', it reached the wall undecided'}`),
+    mountPlay,
+  });
+}
+
+function mountPlay(container, run, { save, finish, askSkip }) {
+  container.innerHTML = `
+    <div class="mg mg-fw">
+      <header class="mg-head"><h2>Firewall rush</h2>
+        <div class="mg-stats"><span>Score <b class="fw-score">0</b></span><span>Breaches <b class="fw-breach">0</b></span><span>Time left <b class="fw-time"></b></span></div>
+        <button class="linkish mg-skip" type="button">Skip (0 points)</button></header>
+      <div class="fw-body">
+        <aside class="fw-rules"><h4>Rule sheet (first match wins)</h4><ol>${FIREWALL.rules.map((r) => `<li class="${r.action}">${esc(r.text)}</li>`).join('')}</ol></aside>
+        <div class="fw-lane" aria-live="polite"><div class="fw-net">Workshop network</div><div class="fw-wall" aria-hidden="true"></div><div class="fw-packets"></div></div>
+      </div>
+      <div class="fw-controls">
+        <button class="btn fw-allow" type="button">✓ Allow <kbd>A</kbd></button>
+        <button class="btn fw-block" type="button">⛔ Block <kbd>B</kbd></button>
+        <span class="fw-note">Your decision applies to the highlighted packet.</span>
+      </div>
+    </div>`;
+  const $ = (s) => container.querySelector(s);
+  const lane = $('.fw-packets'), root = $('.mg-fw');
+  const els = new Map();     // packet id → element on screen
+  let alive = true, last = performance.now();
+
+  function decide(choice) {
+    const res = run.decide(choice);
+    if (res.event !== 'decided') return;
+    const el = els.get(res.packet);
+    if (el) {
+      el.classList.add(choice === 'allow' ? 'st-allow' : 'st-block', res.correct ? 'ok' : 'bad');
+      el.dataset.stamp = res.correct ? (choice === 'allow' ? 'ALLOWED' : 'BLOCKED') : res.breach ? 'BREACH' : 'WRONG';
+      setTimeout(() => el.remove(), reduced() ? 250 : 650);
+      els.delete(res.packet);
+    }
+    if (res.breach) flash();
+    save();
+    draw();
+  }
+
+  function flash() {
+    root.classList.remove('breach'); void root.offsetWidth; root.classList.add('breach');
+  }
+
+  function draw() {
+    const w = lane.clientWidth;
+    const vis = run.visible();
+    for (const [id, el] of els) if (!vis.some((p) => p.id === id)) {   // reached the wall undecided
+      const o = run.outcome(id);
+      el.classList.add('missed', o && o.delta < 0 ? 'bad' : 'ok');
+      el.dataset.stamp = o && o.delta < 0 ? 'BREACH' : 'MISSED';
+      if (o && o.delta < 0) flash();
+      setTimeout(() => el.remove(), reduced() ? 250 : 650);
+      els.delete(id);
+    }
+    vis.forEach((p, i) => {
+      let el = els.get(p.id);
+      if (!el) {
+        el = document.createElement('div');
+        el.className = 'pk';
+        el.dataset.id = p.id;
+        el.innerHTML = label(p);
+        lane.appendChild(el);
+        els.set(p.id, el);
+      }
+      el.classList.toggle('next', i === 0);
+      el.style.transform = `translateX(${Math.round((1 - p.progress) * (w - 190))}px)`;
+      el.style.top = `${8 + ((p.id * 37) % 4) * 22}%`;
+    });
+    $('.fw-score').textContent = run.banked();
+    $('.fw-breach').textContent = run.breaches();
+    $('.fw-time').textContent = fmt(run.duration() - run.elapsed());
+  }
+
+  function frame(now) {
+    if (!alive) return;
+    const dt = now - last;
+    last = now;
+    const before = run.settled();
+    run.tick(dt);
+    if (run.settled() !== before) save();   // a packet reached the wall: bank it
+    draw();
+    if (run.isDone()) { alive = false; setTimeout(() => finish(), reduced() ? 200 : 900); return; }
+    requestAnimationFrame(frame);
+  }
+
+  const onKey = (e) => {
+    if (!alive || e.repeat || document.querySelector('dialog[open]')) return;
+    if (e.key === 'a' || e.key === 'A') decide('allow');
+    if (e.key === 'b' || e.key === 'B') decide('block');
+  };
+  addEventListener('keydown', onKey);
+  $('.fw-allow').addEventListener('click', () => decide('allow'));
+  $('.fw-block').addEventListener('click', () => decide('block'));
+  $('.mg-skip').addEventListener('click', askSkip);
+  draw();
+  requestAnimationFrame((t) => { last = t; frame(t); });
+  return () => { alive = false; removeEventListener('keydown', onKey); };
+}
