@@ -60,7 +60,7 @@ export async function startAt(page, index, team = 'Test Crew', { reduced = true,
   await page.goto('/');
   await page.evaluate(({ results, team }) => {
     localStorage.clear();
-    localStorage.setItem('santa-flight-v2', JSON.stringify({ team, start: Date.now(), results, pending: null, errors: [], finishedAt: null }));
+    localStorage.setItem('santa-flight-v2', JSON.stringify({ team, start: Date.now(), results, pendings: {}, current: null, errors: [], finishedAt: null }));
   }, { team, results: ROUTE.slice(0, index).map((p) => ({ id: p.id, points: 0, skipped: false, hints: 0 })) });
   await page.reload();
 }

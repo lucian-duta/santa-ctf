@@ -99,3 +99,52 @@ test('savePending ignores parts that are already recorded', () => {
   s.savePending('fw', { stray: true });
   assert.deepEqual(createState(st).pendingFor('s06'), { x: 1 });
 });
+
+test('several parts can be left half-done; each keeps its own progress', () => {
+  const st = memStore(); const s = createState(st); s.register('A');
+  s.savePending('s01', { a: 1 });
+  s.savePending('s03', { b: 2 });
+  const s2 = createState(st);
+  assert.deepEqual(s2.pendingFor('s01'), { a: 1 });
+  assert.deepEqual(s2.pendingFor('s03'), { b: 2 });
+  s2.recordPart('s01', { points: 150 });
+  assert.equal(s2.pendingFor('s01'), null);
+  assert.deepEqual(s2.pendingFor('s03'), { b: 2 });
+});
+
+test('the current part is remembered; next part is the current one, else the earliest unfinished', () => {
+  const st = memStore(); const s = createState(st); s.register('A');
+  assert.equal(s.nextPart(), 's01');
+  s.setCurrent('s04');
+  assert.equal(createState(st).nextPart(), 's04');
+  s.recordPart('s04', { points: 150 });
+  assert.equal(s.nextPart(), 's01');
+  s.recordPart('s01', { points: 150 });
+  assert.equal(s.nextPart(), 's02');
+  assert.equal(s.isPartDone('s04'), true);
+  assert.equal(s.isPartDone('s02'), false);
+});
+
+test('setCurrent refuses finished parts; nextPart is null when everything is done', () => {
+  const s = createState(memStore()); s.register('A');
+  s.recordPart('s01', { points: 1 });
+  s.setCurrent('s01');
+  assert.equal(s.nextPart(), 's02');
+  for (const id of ['s02','s03','s04','s05','fw','s06','s07','s08','s09','s10','ddos','s11','s12','s13','s14','s15','zones','ir']) s.recordPart(id, { points: 0 });
+  assert.equal(s.nextPart(), null);
+});
+
+test('results are looked up by id, in any order', () => {
+  const s = createState(memStore()); s.register('A');
+  s.recordPart('s05', { points: 150 });
+  s.recordPart('s02', { points: 70 });
+  assert.equal(s.resultFor('s05').points, 150);
+  assert.equal(s.resultFor('s03'), null);
+  assert.equal(s.score(), 220);
+});
+
+test('an older single-pending save is migrated', () => {
+  const st = memStore();
+  st.setItem('santa-flight-v2', JSON.stringify({ team: 'A', start: 1, results: [], pending: { id: 's01', snapshot: { w: 1 } }, errors: [], finishedAt: null }));
+  assert.deepEqual(createState(st).pendingFor('s01'), { w: 1 });
+});

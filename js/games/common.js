@@ -102,9 +102,11 @@ export function endCard(container, { title, points, best, max, attempt = 1, line
 // points banked so far. Skip is offered on the first attempt only and scores 0; later attempts offer "give up".
 export function runGame(container, { create, snapshot, title, kicker, introText, max, mountPlay, endLines = () => [], endTitle = () => title, onEvent, onDone, confirm }) {
   const game = createAttempts(create, snapshot);
-  const save = () => onEvent?.(game);
-  const done = (skipped = false) => onDone?.({ points: skipped ? 0 : game.banked(), skipped, hints: 0 });
+  let detached = false;   // the team flew to another part: never touch the stage again
+  const save = () => { if (!detached) onEvent?.(game); };
+  const done = (skipped = false) => { if (!detached) onDone?.({ points: skipped ? 0 : game.banked(), skipped, hints: 0 }); };
   let stopPlay = () => {};
+  game.detach = () => { detached = true; stopPlay(); };
 
   async function askSkip() {
     if (game.attempts() > 1) {
@@ -123,10 +125,12 @@ export function runGame(container, { create, snapshot, title, kicker, introText,
   }
 
   async function finish(note = '') {
+    if (detached) return;
     stopPlay();
     save();
     const run = game.run;
     const choice = await endCard(container, { title: endTitle(run), points: game.lastAttempt(), best: game.banked(), max, attempt: game.attempts(), lines: endLines(run), note });
+    if (detached) return;
     if (choice === 'retry' && game.retry()) { save(); return cycle(); }
     done(false);
   }
@@ -137,7 +141,7 @@ export function runGame(container, { create, snapshot, title, kicker, introText,
     if (run.phase === 'done') return finish();
     if (run.phase !== 'intro') {
       run.end?.();
-      return finish('The page was reloaded, so this attempt ended with the points you had at that moment.');
+      return finish('This attempt was interrupted (you left it, or the page was reloaded), so it ended with the points you had at that moment.');
     }
     const again = game.attempts() > 1;
     const started = introCard(container, { title, kicker: again ? `${kicker}, attempt ${game.attempts()}` : kicker, text: introText, startLabel: again ? 'Start again' : 'Start',
@@ -145,7 +149,7 @@ export function runGame(container, { create, snapshot, title, kicker, introText,
         : '<button class="linkish mg-skip" type="button">Skip this mini-game (0 points)</button>' });
     container.querySelector('.mg-skip').addEventListener('click', again ? () => done(false) : askSkip);
     await started;
-    if (game.run.phase === 'skipped') return;
+    if (detached || game.run.phase === 'skipped') return;
     game.run.start();
     save();
     stopPlay = mountPlay(container, game.run, { save, finish, askSkip, attempt: game.attempts() }) ?? (() => {});

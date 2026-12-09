@@ -54,7 +54,7 @@ test('selecting or double-clicking log text to copy it is not a wrong click', as
   await page.waitForTimeout(500);
   await expect(page.locator('.stop-status')).not.toHaveText(/Not that one/);
   const s = await saved(page);
-  expect(s.pending?.snapshot?.wrongSince ?? 0).toBe(0);
+  expect(s.pendings?.s08?.wrongSince ?? 0).toBe(0);
   await page.locator('.sc-line[data-key="L4"]').click();          // a plain single click still counts
   await expect(page.locator('.stop-status')).toHaveText(/Not that one/);
 });

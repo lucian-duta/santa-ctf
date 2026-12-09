@@ -7,7 +7,7 @@ Santa flies an animated route over the North Pole. Along the way, teams find sec
 | Leg | What teams do | Then |
 |---|---|---|
 | 1. Leaving the North Pole | 5 warm-up stops: one problem each, and the question says where to look | **Firewall rush**: allow or block packets against a rule sheet, against the clock |
-| 2. Over the cities | 5 stops with two problems each: raw email headers, a 200-line log hunt, a packet capture with a decoder, password hashes | **DDoS defence**: read the traffic monitor and place defences on a budget across 4 attack waves |
+| 2. Over the cities | 5 stops with two problems each: raw email headers, a 200-line log hunt, a packet capture with a decoder, password hashes | **DDoS defence**: read the traffic monitor and place defences on a budget across 4 attack waves (2 minutes to plan each one) |
 | 3. The last chimneys | 5 harder stops: SQL injection in web logs, a broken certificate, Linux privilege escalation, building firewall rules, a tampered firmware update | **Network zones** (segment the network), then the finale, **Incident response** (ransomware, six decisions in order) |
 
 Everything runs in the browser: no accounts, no installs, no database.
@@ -25,6 +25,8 @@ Everything runs in the browser: no accounts, no installs, no database.
 2. **Briefing, 10–15 minutes:** click through the 9 slides (arrow keys, or click the slide). Slide 7 is a practice stop: ask the room where the problem is, click it, and pick the fix together.
 3. **Play, about 40 minutes:** the last slide shows the game address in large text. Each team opens it on **one computer**, types a team name and clicks *Take off*.
    - Most teams will not finish everything, and that is by design: rank by points.
+   - Teams can click the route markers at the top to jump to any unfinished stop or mini-game and come back later; progress inside each is kept. Clicking a finished marker shows that part's answer and explanation.
+   - Mini-games can be retried as often as teams like; the best attempt counts. Leaving a mini-game partway ends that attempt with the points earned so far.
    - Progress is saved as they go. A refresh, a closed tab or a crashed browser picks up exactly where the team left off. Refreshing never gives a retry: a mini-game interrupted by a reload ends with the points scored so far.
 4. **Call time:** teams click *Finish now* (it keeps the points from the stop they are on) and paste their score code into the class chat.
 5. **Rank:** open *Leaderboard and answers*, paste in all the chat messages and click *Rank teams*. Highest score wins, and equal scores go to the faster team. Codes edited after they were issued are listed under "Not counted".
@@ -44,6 +46,7 @@ If anything ever goes wrong inside a stop or mini-game, the team sees "Something
 | Right fix (one try) | +50 in leg 1, +100 in legs 2 and 3 |
 | Hint | −25% of that stop per hint |
 | Skip | 0 for that part, with no way back |
+| Mini-game retries | unlimited, best attempt counts |
 | Firewall rush / DDoS defence / Network zones / Incident response | up to 300 / 400 / 400 / 500 |
 
 **5,850 points maximum.**

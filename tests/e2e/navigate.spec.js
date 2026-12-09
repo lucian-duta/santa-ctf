@@ -1,0 +1,66 @@
+// The route markers at the top: fly to any unfinished part, come back later with progress kept, review finished parts.
+import { test, expect } from '@playwright/test';
+import { watchErrors, start, startAt, hud, waitForStop, clickHot, solveStop, saved, playFirewall } from './helpers.js';
+
+const dot = (page, i) => page.locator(`#route li button[data-i="${i}"]`);
+
+test('jump ahead, then come back to a half-done stop with its progress kept', async ({ page }) => {
+  const errors = watchErrors(page);
+  await start(page);
+  await waitForStop(page, 's01');
+  await clickHot(page, '[data-hot="decoy"]');                 // one wrong click on s01
+  await dot(page, 2).click();                                  // fly to s03
+  await waitForStop(page, 's03');
+  await expect(page.locator('#route li').nth(0)).toHaveClass(/started/);
+  await solveStop(page, 's03');                                // +150
+  await waitForStop(page, 's01');                              // earliest unfinished comes next
+  await solveStop(page, 's01');                                // one wrong click remembered: 70 + 50
+  await waitForStop(page, 's02');
+  expect(await hud(page)).toBe(270);
+  const s = await saved(page);
+  expect(s.results.map((r) => r.id)).toEqual(['s03', 's01']);
+  expect(errors).toEqual([]);
+});
+
+test('a finished part opens a read-only review; the current part is untouched', async ({ page }) => {
+  await start(page);
+  await solveStop(page, 's01');
+  await waitForStop(page, 's02');
+  await clickHot(page, '[data-hot="decoy"]');
+  await dot(page, 0).click();
+  await expect(page.locator('#review')).toBeVisible();
+  await expect(page.locator('#review h2')).toHaveText("Santa's inbox");
+  await expect(page.locator('#review .rv-kicker')).toContainText('150 of 150');
+  await page.locator('#review .btn').click();
+  await expect(page.locator('#stop-title')).toHaveText('Something in the stable');
+  await expect(page.locator('.stop-status')).toHaveText(/Not that one/);
+});
+
+test('leaving a mini-game mid-attempt ends that attempt; retry is still there', async ({ page }) => {
+  await startAt(page, 5, 'Nav Crew', { clock: true });
+  await playFirewall(page, (p) => p.verdict, { stopAfter: 2 });
+  await expect(page.locator('.fw-score')).toHaveText('30');
+  await dot(page, 6).click();
+  await page.locator('#confirm .yes').click();
+  await page.clock.runFor(3000);
+  await waitForStop(page, 's06');
+  await solveStop(page, 's06');
+  await page.clock.runFor(3000);
+  await expect(page.locator('.mg-end .mg-note')).toContainText('interrupted');
+  await expect(page.locator('.mg-end .mg-score b')).toHaveText('30');
+  await expect(page.locator('.mg-retry')).toBeVisible();
+  await page.locator('.mg-next').click();
+  await page.clock.runFor(3000);
+  await waitForStop(page, 's07');
+  expect(await hud(page)).toBe(330);
+});
+
+test('cancelling the leave keeps playing the mini-game', async ({ page }) => {
+  await startAt(page, 5, 'Nav Crew', { clock: true });
+  await playFirewall(page, (p) => p.verdict, { stopAfter: 1 });
+  await dot(page, 6).click();
+  await page.locator('#confirm button[value="no"]').click();
+  await expect(page.locator('.mg-fw')).toBeVisible();
+  await page.clock.runFor(1000);
+  await expect(page.locator('.mg-fw')).toBeVisible();
+});

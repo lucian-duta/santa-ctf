@@ -307,3 +307,10 @@ Unchanged from v1: static files, no CDN, no build step, vanilla ES modules, work
 - The module split. Suggestion: a `js/games/` folder with one module per mini-game, plus a common interface:
   `start(container, {saved, onProgress, onDone})`.
 - How the log filter and decoder panels look.
+
+## Changes after the first build (instructor requests, 2026-12-09)
+
+- **DDoS defence:** 2 minutes of planning before each wave (was 20 seconds), with *Start wave now* to begin early.
+- **Mini-games can be retried**, as often as teams like, and the best attempt counts. Skip (0 points) is only offered on the first attempt; later attempts offer "give up this attempt", which keeps the best.
+- **Free navigation:** clicking a route marker flies to any unfinished part. Progress inside each part is kept, so teams can come back to it. Finished and skipped parts open a read-only review (points, explanation and answer). Leaving a mini-game mid-attempt ends that attempt with its banked points. After finishing a part, the earliest unfinished part comes next.
+- **Look:** route markers are centred on the line, and Santa's face has been redrawn.

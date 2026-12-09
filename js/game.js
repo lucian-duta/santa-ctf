@@ -7,6 +7,7 @@ import { MAX_SCORE } from './scoring.js';
 import { createSky } from './sky.js';
 import { renderStop } from './stop-view.js';
 import { GAMES } from './games/index.js';
+import { GAME_INFO } from './games/info.js';
 
 const $ = (s) => document.querySelector(s);
 const state = createState();
@@ -14,7 +15,10 @@ const sky = createSky($('#sky'));
 const TOTAL = ROUTE.length;
 const STOP_TOTAL = ROUTE.filter((p) => p.type === 'stop').length;
 let ending = false;
-let current = null; // { id, run } for the part on screen
+let current = null; // { id, run, leave } for the part on screen
+const LEFT = Symbol('left');   // a part the team jumped away from (its progress is already saved)
+const info = (p) => (p.type === 'stop' ? STOPS[p.id] : GAME_INFO[p.id]);
+const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
 const fmt = (sec) => `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -41,18 +45,23 @@ function hud() {
   $('#hudClock').textContent = fmt(Math.max(0, state.elapsedSeconds()));
   $('#finishNow').hidden = state.isFinished();
   [...$('#route ol').children].forEach((li, i) => {
-    const r = state.data.results[i], part = ROUTE[i];
-    const status = !r ? (i === state.nextIndex() && !state.isFinished() ? 'now' : '')
-      : r.skipped ? 'skip' : r.error ? 'err' : r.points >= part.max ? 'done' : 'part';
+    const part = ROUTE[i], r = state.resultFor(part.id);
+    const status = r ? (r.skipped ? 'skip' : r.error ? 'err' : r.points >= part.max ? 'done' : 'part')
+      : current?.id === part.id && !state.isFinished() ? 'now' : state.pendingFor(part.id) ? 'started' : '';
     li.className = [part.type === 'game' ? 'game' : '', LEGS.some((l) => l.first === i && i > 0) ? 'leg-start' : '', status].join(' ').trim();
+    const b = li.firstElementChild, title = info(part)?.title ?? part.id;
+    const what = part.type === 'game' ? 'Mini-game' : `Stop ${ROUTE.slice(0, i + 1).filter((p) => p.type === 'stop').length}`;
+    const tail = r ? (r.skipped ? 'skipped' : `${r.points} of ${part.max} points, click to review`) : current?.id === part.id ? 'you are here' : state.pendingFor(part.id) ? 'started, click to go back' : 'click to fly there';
+    b.title = `${what}: ${title} (${tail})`;
+    b.setAttribute('aria-label', b.title);
   });
 }
 
 function showStage() { $('#stageDim').classList.add('on'); $('#stage').hidden = false; }
 function closeStage() { $('#stage').hidden = true; $('#stage').innerHTML = ''; $('#stageDim').classList.remove('on'); }
 
-async function legCard(i) {
-  const leg = LEGS.find((l) => l.first === i);
+async function legCard(legNo) {
+  const leg = LEGS.find((l) => l.leg === legNo);
   if (!leg) return;
   const el = $('#legCard');
   el.innerHTML = `<p>Leg ${leg.leg} of ${LEGS.length}</p><h2>${leg.title}</h2>`;
@@ -100,8 +109,9 @@ async function runPart(i) {
   addEventListener('error', onError);
   addEventListener('unhandledrejection', onRejection);
   let result;
+  const left = new Promise((r) => { current.leave = () => r(LEFT); });
   try {
-    result = await playPart(i, fail);
+    result = await Promise.race([playPart(i, fail), left]);
   } catch (err) {
     if (ending) return;
     result = { points: banked(), skipped: false, hints: hintsOf(current.run), error: true };
@@ -112,6 +122,7 @@ async function runPart(i) {
     removeEventListener('unhandledrejection', onRejection);
   }
   if (ending) return;
+  if (result === LEFT) { current = null; closeStage(); hud(); return; }   // progress was saved as they went
   state.recordPart(part.id, result);
   current = null;
   closeStage();
@@ -129,17 +140,47 @@ function errorCard() {
 }
 
 async function playRoute() {
-  while (!ending && !state.isFinished() && state.nextIndex() < TOTAL) {
-    const i = state.nextIndex();
+  let lastLeg = null;
+  while (!ending && !state.isFinished()) {
+    const id = state.nextPart();
+    if (!id) break;
+    const i = ROUTE.findIndex((p) => p.id === id), part = ROUTE[i];
+    state.setCurrent(id);
+    current = { id, run: null };
     hud();
-    if (state.pendingFor(ROUTE[i].id)) sky.park();
+    if (lastLeg === null && state.pendingFor(id)) sky.park();              // resuming after a reload: no flight
     else {
-      await Promise.all([sky.flyTo(i, TOTAL), legCard(i)]);
+      const newLeg = lastLeg === null ? LEGS.some((l) => l.first === i) : part.leg !== lastLeg;
+      await Promise.all([sky.flyTo(i, TOTAL), newLeg ? legCard(part.leg) : null]);
       if (ending) return;
     }
+    lastLeg = part.leg;
     await runPart(i);
   }
   if (!ending) finish();
+}
+
+// Clicking a route marker: fly to any unfinished part, or review a finished one.
+async function onRouteClick(i) {
+  const part = ROUTE[i];
+  if (state.isFinished() || !current?.run || current.id === part.id) return;
+  if (state.isPartDone(part.id)) return review(part);
+  const run = current.run;
+  if (run.phase === 'play' && ROUTE.find((p) => p.id === current.id)?.type === 'game') {
+    const ok = await confirmBox('Leave this mini-game?', `This attempt ends with the points you have now (${run.banked()}). You can come back and try again later.`, 'Leave it');
+    if (!ok || !current?.run) return;
+  }
+  current.run.detach?.();
+  state.setCurrent(part.id);
+  current.leave?.();
+}
+
+function review(part) {
+  const r = state.resultFor(part.id), d = info(part), dlg = $('#review');
+  dlg.querySelector('.rv-body').innerHTML = `<p class="rv-kicker">${part.type === 'game' ? 'Mini-game' : `Leg ${part.leg} stop`}: ${r.skipped ? 'skipped' : `${r.points} of ${part.max} points`}</p>
+    <h2>${esc(d.title)}</h2><p class="rv-obj">Security+ objective ${esc(d.objective)}, ${esc(d.domainName)}</p><h3>${esc(d.topic)}</h3>
+    ${d.why ? `<p>${esc(d.why)}</p>` : ''}<p class="rv-key"><b>Answer:</b> ${esc(d.answerKey)}</p>`;
+  dlg.showModal();
 }
 
 async function finish() {
@@ -168,7 +209,8 @@ async function finish() {
 }
 
 // ---------- wiring ----------
-$('#route ol').innerHTML = ROUTE.map((p) => `<li title="${p.type === 'game' ? 'Mini-game' : 'Stop'}"></li>`).join('');
+$('#route ol').innerHTML = ROUTE.map((p, i) => `<li><button type="button" data-i="${i}"></button></li>`).join('');
+$('#route ol').addEventListener('click', (e) => { const b = e.target.closest('button[data-i]'); if (b) onRouteClick(Number(b.dataset.i)); });
 
 $('#regForm').addEventListener('submit', (e) => {
   e.preventDefault();

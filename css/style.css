@@ -529,3 +529,17 @@ kbd { font: 600 13px var(--mono); padding: 1px 6px; border-radius: 5px; border: 
 .rl-parts i.game { width: 22px; height: 22px; border-radius: 5px; rotate: 45deg; background: var(--aurora); margin: 0 4px; }
 .mg-best { margin: 0 0 12px; color: var(--ink); }
 .mg-end-actions { display: flex; gap: 12px; flex-wrap: wrap; }
+
+/* clickable route markers */
+.route li { position: relative; }
+.route li button { position: absolute; inset: -8px; width: auto; height: auto; padding: 0; border: 0; background: none; cursor: pointer; border-radius: 50%; }
+.route li button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.route li:not(.now):hover { scale: 1.35; border-color: var(--snow); }
+.route li.started { background: linear-gradient(90deg, var(--gold) 50%, var(--night) 50%); border-color: var(--gold); }
+dialog.review { max-width: 560px; }
+.review .rv-kicker { margin: 0 0 4px; color: var(--muted); font-size: 15px; }
+.review h2 { margin: 0 0 6px; }
+.review .rv-obj { margin: 0 0 4px; color: var(--muted); font-size: 14px; }
+.review h3 { margin: 0 0 8px; font: 600 19px var(--serif); }
+.review p { color: var(--ink); }
+.review .rv-key { background: #e8eef4; border-radius: 10px; padding: 10px 12px; font-size: 15px; }

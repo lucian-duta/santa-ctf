@@ -18,12 +18,17 @@ export function safeLocalStorage() {
   }
 }
 
-const empty = () => ({ team: null, start: null, results: [], pending: null, errors: [], finishedAt: null });
+const empty = () => ({ team: null, start: null, results: [], pendings: {}, current: null, errors: [], finishedAt: null });
 
 function load(storage) {
   try {
     const d = JSON.parse(storage.getItem(KEY));
-    if (d && Array.isArray(d.results)) return { ...empty(), ...d };
+    if (d && Array.isArray(d.results)) {
+      const data = { ...empty(), ...d, pendings: { ...(d.pendings ?? {}) } };
+      if (d.pending?.id) data.pendings[d.pending.id] ??= d.pending.snapshot;   // older saves kept a single pending part
+      delete data.pending;
+      return data;
+    }
   } catch { /* corrupt or unavailable: start fresh */ }
   return empty();
 }
@@ -50,16 +55,32 @@ export function createState(storage = safeLocalStorage(), now = Date.now) {
       const r = { id, points: skipped ? 0 : Math.max(0, Math.round(points)), skipped: !!skipped, hints };
       if (error) r.error = true;
       results().push(r);
-      if (state.data.pending?.id === id) state.data.pending = null;
+      delete state.data.pendings[id];
+      if (state.data.current === id) state.data.current = null;
       save();
     },
 
+    // Progress inside each unfinished part, so teams can leave a part half-done and come back to it.
     savePending(id, snapshot) {
-      if (state.isFinished() || results().some((r) => r.id === id)) return;   // a finished part can never overwrite the current one
-      state.data.pending = { id, snapshot };
+      if (state.isFinished() || state.isPartDone(id)) return;   // a finished part can never be overwritten
+      state.data.pendings[id] = snapshot;
       save();
     },
-    pendingFor: (id) => (state.data.pending?.id === id ? state.data.pending.snapshot : null),
+    pendingFor: (id) => state.data.pendings[id] ?? null,
+
+    // The part on screen. Teams can jump to any unfinished part; after finishing one, the earliest unfinished comes next.
+    setCurrent(id) {
+      if (state.isFinished() || state.isPartDone(id) || !ROUTE.some((p) => p.id === id)) return;
+      state.data.current = id;
+      save();
+    },
+    nextPart() {
+      const cur = state.data.current;
+      if (cur && !state.isPartDone(cur)) return cur;
+      return ROUTE.find((p) => !state.isPartDone(p.id))?.id ?? null;
+    },
+    isPartDone: (id) => results().some((r) => r.id === id),
+    resultFor: (id) => results().find((r) => r.id === id) ?? null,
 
     logError(id, message) {
       state.data.errors.push({ id, message: String(message).slice(0, 300), at: now() });
@@ -75,7 +96,7 @@ export function createState(storage = safeLocalStorage(), now = Date.now) {
     elapsedSeconds: () => Math.floor(((state.data.finishedAt ?? now()) - (state.data.start ?? now())) / 1000),
 
     finish() {
-      if (!state.isFinished()) { state.data.finishedAt = now(); state.data.pending = null; save(); }
+      if (!state.isFinished()) { state.data.finishedAt = now(); state.data.pendings = {}; save(); }
       const r = results();
       return encodeScore({
         t: state.data.team, p: state.score(), n: r.length,
