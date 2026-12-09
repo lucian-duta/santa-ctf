@@ -40,3 +40,21 @@ test('wrong fix reports the right answer', () => {
 });
 
 test('fix before spot ignored', () => assert.equal(createSceneRun(sc).chooseFix(2).event, 'ignored'));
+
+test('same decoy clicked twice counts once', () => {
+  const r = createSceneRun(sc);
+  r.clickHot('decoy', 'a'); r.clickHot('decoy', 'a');
+  assert.equal(r.clickHot('correct').points, 70);
+});
+
+test('different decoys each count', () => {
+  const r = createSceneRun(sc);
+  r.clickHot('decoy', 'a'); r.clickHot('decoy', 'b');
+  assert.equal(r.clickHot('correct').points, 50);
+});
+
+test('resumes with wrong clicks from before a reload', () => {
+  const r = createSceneRun(sc, { wrong: 2 });
+  assert.equal(r.wrongCount(), 2);
+  assert.equal(r.clickHot('correct').points, 50);
+});

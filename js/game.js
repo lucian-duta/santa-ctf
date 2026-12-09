@@ -10,6 +10,7 @@ const state = createState();
 const sky = createSky($('#sky'));
 const TOTAL = SCENES.length;
 let ending = false;
+let current = null; // { id, run } for the scene on screen
 
 const fmt = (sec) => `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
 
@@ -18,6 +19,7 @@ function confirmBox(title, text, yes) {
   d.querySelector('h2').textContent = title;
   d.querySelector('p').textContent = text;
   d.querySelector('.yes').textContent = yes;
+  d.returnValue = ''; // Esc keeps the previous value, so clear it first
   d.showModal();
   return new Promise((res) => d.addEventListener('close', () => res(d.returnValue === 'yes'), { once: true }));
 }
@@ -42,7 +44,15 @@ function playScene(i) {
   return new Promise((resolve) => {
     $('#stageDim').classList.add('on');
     $('#stage').hidden = false;
-    renderScene($('#stage'), SCENES[i], { index: i, total: TOTAL, onDone: resolve, onChange: hud });
+    const id = SCENES[i].id;
+    // Save as we go, so a refresh can't wipe a wrong click or a wrong fix.
+    const onChange = (res, run) => {
+      if (run.phase === 'spot') { state.setPending(id, run.wrongCount()); hud(res); }
+      else if (run.phase === 'learn') { state.recordScene(id, res.spot, res.fixed, res.clean); hud(); }
+      else hud(res);
+    };
+    const run = renderScene($('#stage'), SCENES[i], { index: i, total: TOTAL, onDone: resolve, onChange, wrong: state.pendingWrong(id) });
+    current = { id, run };
   });
 }
 
@@ -69,6 +79,12 @@ async function playRoute() {
 
 async function finish() {
   ending = true;
+  // A scene that was spotted but not yet fixed still counts its spot points.
+  if (current?.run.phase === 'fix') {
+    const r = current.run.result();
+    state.recordScene(current.id, r.spot, false, r.clean);
+  }
+  current = null;
   const code = state.finish();
   closeStage();
   hud();

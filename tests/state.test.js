@@ -67,3 +67,12 @@ test('corrupt saved data starts fresh', () => {
   const st = memStore(); st.setItem('santa-flight-v1', '{not json');
   assert.equal(createState(st).data.team, null);
 });
+
+test('in-progress scene wrong clicks survive a reload, cleared on record', () => {
+  const st = memStore(); const s = createState(st); s.register('A');
+  s.setPending('s01', 2);
+  assert.deepEqual(createState(st).pendingWrong('s01'), 2);
+  assert.equal(createState(st).pendingWrong('s02'), 0);
+  s.recordScene('s01', 50, false, true);
+  assert.equal(createState(st).pendingWrong('s01'), 0);
+});

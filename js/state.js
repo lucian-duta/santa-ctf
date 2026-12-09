@@ -17,7 +17,7 @@ export function safeLocalStorage() {
   }
 }
 
-const empty = () => ({ team: null, start: null, results: [], finishedAt: null });
+const empty = () => ({ team: null, start: null, results: [], finishedAt: null, pending: null });
 
 function load(storage) {
   try {
@@ -44,8 +44,17 @@ export function createState(storage = safeLocalStorage(), now = Date.now) {
     recordScene(id, spot, fixed, clean) {
       if (state.isFinished() || state.data.results.some((r) => r.id === id)) return;
       state.data.results.push({ id, spot, fixed, clean });
+      state.data.pending = null;
       save();
     },
+
+    // Wrong clicks on the scene in progress, so a refresh cannot wipe them.
+    setPending(id, wrong) {
+      if (state.isFinished()) return;
+      state.data.pending = { id, wrong };
+      save();
+    },
+    pendingWrong: (id) => (state.data.pending?.id === id ? state.data.pending.wrong : 0),
 
     nextIndex: () => state.data.results.length,
     score: () => state.data.results.reduce((sum, r) => sum + r.spot + (r.fixed ? FIX_POINTS : 0), 0),

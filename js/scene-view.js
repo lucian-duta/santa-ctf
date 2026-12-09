@@ -5,8 +5,8 @@ import { FIX_POINTS } from './scoring.js';
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
-export function renderScene(container, scene, { onDone, onChange, scored = true, index = null, total = null } = {}) {
-  const run = createSceneRun(scene);
+export function renderScene(container, scene, { onDone, onChange, scored = true, index = null, total = null, wrong = 0 } = {}) {
+  const run = createSceneRun(scene, { wrong });
   container.innerHTML = `
     <article class="stop" aria-labelledby="stop-title">
       <div class="stop-art">${scene.art}</div>
@@ -36,7 +36,8 @@ export function renderScene(container, scene, { onDone, onChange, scored = true,
   const correctEl = art.querySelector('[data-hot="correct"]');
   const pts = (n) => (scored ? ` +${n}` : '');
 
-  for (const el of art.querySelectorAll('[data-hot]')) {
+  const hots = [...art.querySelectorAll('[data-hot]')];
+  for (const el of hots) {
     el.setAttribute('tabindex', '0');
     el.setAttribute('role', 'button');
   }
@@ -54,7 +55,7 @@ export function renderScene(container, scene, { onDone, onChange, scored = true,
   }
 
   function hit(el) {
-    const res = run.clickHot(el.dataset.hot);
+    const res = run.clickHot(el.dataset.hot, hots.indexOf(el));
     if (res.event === 'ignored') return;
     if (res.event === 'wrong') {
       card.classList.remove('shake'); void card.offsetWidth; card.classList.add('shake');
@@ -62,6 +63,7 @@ export function renderScene(container, scene, { onDone, onChange, scored = true,
       status.className = 'stop-status bad';
       status.textContent = 'Not that one. Look again.';
       if (scored) pop(el, '−', true);
+      onChange?.(run.result(), run);
       return;
     }
     correctEl.classList.add('found');
@@ -69,7 +71,7 @@ export function renderScene(container, scene, { onDone, onChange, scored = true,
     status.className = 'stop-status good';
     status.textContent = res.event === 'spotted' ? `Spotted it!${pts(res.points)}` : `Here it is.${pts(res.points)}`;
     pop(correctEl, `+${res.points}`);
-    onChange?.(run.result());
+    onChange?.(run.result(), run);
     fix.hidden = false;
     fix.querySelector('.opt').focus({ preventScroll: true });
   }
@@ -77,7 +79,7 @@ export function renderScene(container, scene, { onDone, onChange, scored = true,
   art.addEventListener('click', (e) => { const el = e.target.closest('[data-hot]'); if (el && art.contains(el)) hit(el); });
   art.addEventListener('keydown', (e) => {
     const el = e.target.closest?.('[data-hot]');
-    if (el && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); hit(el); }
+    if (el && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); if (!e.repeat) hit(el); }
   });
 
   fix.addEventListener('click', (e) => {
@@ -95,7 +97,7 @@ export function renderScene(container, scene, { onDone, onChange, scored = true,
     learn.hidden = false;
     learn.querySelector('.next').focus({ preventScroll: true });
     learn.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-    onChange?.(run.result());
+    onChange?.(run.result(), run);
   });
 
   learn.querySelector('.next').addEventListener('click', () => {
