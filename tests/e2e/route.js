@@ -73,8 +73,8 @@ export async function playPart(page, part, mode) {
   } else if (part.id === 'ddos') {
     await start();
     if (mode === 'perfect') {
-      await ddPlace(page, 'scrub', 'edge'); await ddPlace(page, 'syn', 'proxy'); await ddWave(page); await ddWave(page);
-      await ddPlace(page, 'rate', 'perimeter'); await ddWave(page);
+      await ddPlace(page, 'scrub', 'edge'); await ddPlace(page, 'syn', 'perimeter'); await ddWave(page); await ddWave(page);
+      await ddPlace(page, 'rate', 'proxy'); await ddWave(page);
       await page.locator('[data-rm="proxy"]').click(); await ddPlace(page, 'rproxy', 'proxy'); await ddWave(page);
       points = 400;
     } else { await ddWave(page); await ddWave(page); await ddWave(page); points = 50; }

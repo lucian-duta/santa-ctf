@@ -45,15 +45,16 @@ test.describe('DDoS defence', () => {
     await page.clock.runFor(1500);
     await startGame(page);
     await ddPlace(page, 'scrub', 'edge');
-    await ddPlace(page, 'syn', 'proxy');
+    await ddPlace(page, 'syn', 'perimeter');
     await expect(page.locator('.dd-coins')).toHaveText('5');
     await ddWave(page);
     await expect(page.locator('.dd-score')).toHaveText('100');
     await ddWave(page);
-    await ddPlace(page, 'rate', 'perimeter');
+    await ddPlace(page, 'rate', 'proxy');                       // wave 3: UDP again + HTTP flood
     await ddWave(page);
+    await expect(page.locator('.dd-score')).toHaveText('300');
     await page.locator('[data-rm="proxy"]').click();
-    await ddPlace(page, 'rproxy', 'proxy');
+    await ddPlace(page, 'rproxy', 'proxy');                     // wave 4: SYN flood + Slowloris
     await ddWave(page);
     await page.clock.runFor(2000);
     await expect(page.locator('.mg-end .mg-score b')).toHaveText('400');

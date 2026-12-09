@@ -1,7 +1,9 @@
 // Mini-game 2, DDoS defence. Pure rules: four attack waves against Santa's web server; one defence card per slot, on a budget.
-// In this game's simplified model each wave is stopped by exactly one card, placed before the wave starts.
+// Each wave is one or more attack vectors, and each vector is stopped by exactly one card. Waves 3 and 4 are
+// multi-vector, as real DDoS campaigns often are: they need two defences in place at once, and the three slots
+// force trade-offs between them.
 export const MAX_POINTS = 400;
-const STOPPED = 100, SURVIVED = 25, DAMAGE = 35, STEP = 100, MAX_DT = 1000;
+const STOPPED = 100, PARTIAL = 50, SURVIVED = 25, DAMAGE = 35, PARTIAL_DAMAGE = 20, STEP = 100, MAX_DT = 1000;
 
 export const SLOTS = [
   { id: 'edge', label: 'Edge (your ISP)' },
@@ -10,35 +12,39 @@ export const SLOTS = [
 ];
 
 export const DDOS = {
-  budget: 10, planMs: 120_000, waveMs: 15_000,
+  budget: 10, planMs: 60_000, waveMs: 15_000,
   cards: {
-    scrub: { label: 'Upstream scrubbing (ISP)', cost: 4, slots: ['edge'], stops: 1, text: 'Drops UDP floods and reflected (amplified) replies before they reach you. It does not track TCP connections.' },
-    rate: { label: 'Rate limiting per source IP', cost: 2, slots: ['perimeter'], stops: 3, text: 'Caps how many HTTP requests per second each IP address can make.' },
+    scrub: { label: 'Upstream scrubbing (ISP)', cost: 4, slots: ['edge'], stops: 'udp', text: 'Drops UDP floods and reflected (amplified) replies before they reach you. It does not track TCP connections.' },
+    rate: { label: 'Rate limiting per source IP', cost: 2, slots: ['perimeter', 'proxy'], stops: 'http', text: 'Caps how many HTTP requests per second each IP address can make.' },
     waf: { label: 'Web application firewall', cost: 3, slots: ['perimeter', 'proxy'], stops: null, text: 'Blocks malicious request patterns such as SQL injection and XSS. It does not limit traffic volume.' },
-    syn: { label: 'SYN cookies', cost: 1, slots: ['proxy'], stops: 2, text: 'Answers TCP connection requests without holding half-open connections in memory.' },
-    rproxy: { label: 'Reverse proxy with timeouts', cost: 2, slots: ['proxy'], stops: 4, text: 'Holds client connections itself and drops ones that send too slowly.' },
+    syn: { label: 'SYN cookies', cost: 1, slots: ['perimeter', 'proxy'], stops: 'syn', text: 'Answers TCP connection requests without holding half-open connections in memory.' },
+    rproxy: { label: 'Reverse proxy with timeouts', cost: 2, slots: ['proxy'], stops: 'slow', text: 'Holds client connections itself and drops ones that send too slowly.' },
     big: { label: 'Bigger server', cost: 5, slots: ['edge', 'perimeter', 'proxy'], stops: null, text: 'More CPU and memory for the web server.' },
   },
   waves: [
-    { name: 'Wave 1', kind: 'udp', monitor: ['Inbound traffic: 9.2 Gbps (normal: 0.3 Gbps)', '94% UDP, from source ports 123 and 53 (NTP and DNS replies nobody asked for)', 'About 30,000 different source addresses'] },
-    { name: 'Wave 2', kind: 'syn', monitor: ['TCP SYN packets: 480,000 per second, from spoofed (random) source addresses', '96% of connections stay half-open (no final ACK)', 'Bandwidth is normal; the connection table is full'] },
-    { name: 'Wave 3', kind: 'http', monitor: ['HTTP GET requests: 20,000 per second, all to /search?q=…', 'Only 40 source IPs, each sending about 500 requests per second', 'Requests look well-formed: no attack strings'] },
-    { name: 'Wave 4', kind: 'slow', monitor: ['1,800 connections open for over 5 minutes, from about 1,500 different IPs', 'Each one sends a single header line every 10 seconds', 'Requests per second are tiny; real visitors get no free connections'] },
+    { name: 'Wave 1', vectors: ['udp'], monitor: ['Inbound traffic: 9.2 Gbps (normal: 0.3 Gbps)', '94% UDP, from source ports 123 and 53 (NTP and DNS replies nobody asked for)', 'About 30,000 different source addresses'] },
+    { name: 'Wave 2', vectors: ['syn'], monitor: ['TCP SYN packets: 480,000 per second, from spoofed (random) source addresses', '96% of connections stay half-open (no final ACK)', 'Bandwidth is normal; the connection table is full'] },
+    { name: 'Wave 3', vectors: ['udp', 'http'], monitor: ['Two things at once.', 'UDP from source ports 123 and 53 is back: 7.8 Gbps of replies nobody asked for', 'At the same time: 20,000 HTTP GET requests per second to /search?q=…, from only 40 source IPs (about 500 per second each), well-formed, no attack strings'] },
+    { name: 'Wave 4', vectors: ['syn', 'slow'], monitor: ['Two things at once.', 'TCP SYN packets: 400,000 per second from spoofed addresses, half-open connections piling up', 'At the same time: 1,800 connections open for over 5 minutes, each sending one header line every 10 seconds', 'UDP and HTTP request rates are back to normal'] },
   ],
 };
 
 export function createDdosRun(config = DDOS, snapshot = null) {
   const s = snapshot
-    ? { ...snapshot, slots: { ...snapshot.slots }, results: [...snapshot.results] }
-    : { phase: 'intro', wave: 0, coins: config.budget, slots: { edge: null, perimeter: null, proxy: null }, health: 100, score: 0, planLeft: 0, waveLeft: 0, stopped: false, results: [] };
+    ? { ...snapshot, slots: { ...snapshot.slots }, blocked: snapshot.blocked ? [...snapshot.blocked] : undefined, results: [...snapshot.results] }
+    : { phase: 'intro', wave: 0, coins: config.budget, slots: { edge: null, perimeter: null, proxy: null }, health: 100, score: 0, planLeft: 0, waveLeft: 0, blocked: [], results: [] };
+  if (!s.blocked) s.blocked = s.stopped ? [...config.waves[s.wave]?.vectors ?? []] : [];   // older saves
+
+  const vectors = () => config.waves[Math.min(s.wave, config.waves.length - 1)].vectors;
+  const missed = () => vectors().filter((v) => !s.blocked.includes(v));
 
   function resolveWave() {
-    const stopped = s.stopped;
-    if (!stopped) s.health -= DAMAGE;
+    const miss = missed(), stopped = miss.length === 0, partial = !stopped && miss.length < vectors().length;
+    if (!stopped) s.health -= partial ? PARTIAL_DAMAGE : DAMAGE;
     const down = s.health <= 0;
-    const points = stopped ? STOPPED : down ? 0 : SURVIVED;
+    const points = stopped ? STOPPED : down ? 0 : partial ? PARTIAL : SURVIVED;
     s.score += points;
-    s.results.push({ wave: s.wave + 1, stopped, points, health: Math.max(0, s.health) });
+    s.results.push({ wave: s.wave + 1, stopped, blocked: [...s.blocked], missed: miss, points, health: Math.max(0, s.health) });
     s.wave++;
     if (down || s.wave >= config.waves.length) { s.phase = 'done'; s.health = Math.max(0, s.health); return; }
     s.phase = 'plan';
@@ -70,7 +76,8 @@ export function createDdosRun(config = DDOS, snapshot = null) {
       if (s.phase !== 'plan') return;
       s.phase = 'wave';
       s.waveLeft = config.waveMs;
-      s.stopped = Object.values(s.slots).some((c) => c && config.cards[c].stops === s.wave + 1);
+      const active = Object.values(s.slots).filter(Boolean).map((c) => config.cards[c].stops);
+      s.blocked = vectors().filter((v) => active.includes(v));
     },
 
     tick(dt) {
@@ -90,7 +97,10 @@ export function createDdosRun(config = DDOS, snapshot = null) {
     serverDown: () => s.health <= 0,
     planLeft: () => Math.max(0, s.planLeft),
     waveProgress: () => (s.phase === 'wave' ? 1 - s.waveLeft / config.waveMs : 0),
-    waveStopped: () => s.stopped,
+    waveStopped: () => s.phase === 'wave' && missed().length === 0,
+    vectors,
+    blocked: () => [...s.blocked],
+    damagePerWave: () => (missed().length === 0 ? 0 : missed().length < vectors().length ? PARTIAL_DAMAGE : DAMAGE),
     monitor: () => config.waves[Math.min(s.wave, config.waves.length - 1)],
     results: () => [...s.results],
 
@@ -99,7 +109,7 @@ export function createDdosRun(config = DDOS, snapshot = null) {
     isDone: () => s.phase === 'done',
     banked: () => (s.phase === 'skipped' ? 0 : s.score),
     hintsUsed: () => 0,
-    snapshot: () => ({ ...s, slots: { ...s.slots }, results: [...s.results] }),
+    snapshot: () => ({ ...s, slots: { ...s.slots }, blocked: [...s.blocked], results: [...s.results] }),
   };
   return run;
 }
