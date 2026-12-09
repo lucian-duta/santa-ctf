@@ -51,8 +51,9 @@ function mountPlay(container, run, { save, finish, askSkip, attempt = 1 }) {
       $('.dd-score').textContent = run.banked();
       const prev = plan ? run.results().at(-1) : null;   // how the last wave went, so planning starts from feedback
       const lastLine = prev ? `<p class="dd-last ${prev.stopped ? 'good' : 'bad'}">Wave ${prev.wave}: ${prev.stopped ? `stopped. +${prev.points}` : 'got through. The server lost 35 health.'}</p>` : '';
-      $('.dd-monitor').innerHTML = `${lastLine}<h4>Traffic monitor: ${esc(w.name)}</h4><ul>${w.monitor.map((m) => `<li>${esc(m)}</li>`).join('')}</ul>
-        ${plan ? '<p class="dd-plan">Wave starts in <b class="dd-count"></b></p><button class="btn dd-go" type="button">Start wave now</button>' : `<p class="dd-plan">${run.waveStopped() ? 'Your defences are holding.' : 'Traffic is reaching the server!'}</p>`}`;
+      $('.dd-monitor').innerHTML = `${lastLine}
+        ${plan ? '<div class="dd-planrow"><p class="dd-plan">Wave starts in <b class="dd-count"></b></p><button class="btn btn-small-cta dd-go" type="button">Start wave now</button></div>' : `<p class="dd-plan">${run.waveStopped() ? 'Your defences are holding.' : 'Traffic is reaching the server!'}</p>`}
+        <h4>Traffic monitor: ${esc(w.name)}</h4><ul>${w.monitor.map((m) => `<li>${esc(m)}</li>`).join('')}</ul>`;
       for (const sl of SLOTS) {
         const card = slots[sl.id], el = container.querySelector(`.dd-slot[data-slot="${sl.id}"] .dd-slot-card`);
         el.innerHTML = card ? `<span>${esc(DDOS.cards[card].label)}</span>${plan ? `<button type="button" class="btn-small dd-rm" data-rm="${sl.id}" aria-label="Remove">✕</button>` : ''}` : '<span class="dd-empty">Empty</span>';
