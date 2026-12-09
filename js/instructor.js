@@ -15,7 +15,10 @@ export function escapeHtml(s) {
 
 const fmt = (sec) => `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
 
-if (typeof document !== 'undefined') gate();
+if (typeof document !== 'undefined') {
+  gate();
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});   // see sw.js
+}
 
 // Nothing on this page (answer key included) is built until the PIN is right. Unlocking lasts for this browser tab.
 async function gate() {

@@ -268,3 +268,6 @@ if (state.isFinished()) {
   $('#register').hidden = false;
   $('#teamName').focus();
 }
+
+// Keep a copy of the game in the browser so a dropped lab network doesn't stop a team (see sw.js).
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => { /* not available (e.g. file://): play online only */ });

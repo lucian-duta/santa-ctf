@@ -200,7 +200,11 @@ test.describe('Retrying mini-games', () => {
     await page.locator(`.ir-opt[data-card="pay"]`).click();       // worse attempt in progress…
     await expect(page.locator('.ir-score')).toHaveText('0');
     expect(await hud(page)).toBe(340);                              // …but the best still counts
-    await page.reload();
+    await page.reload();                                            // the retry carries on (nothing in it is timed)…
+    await expect(page.locator('.ir-score')).toHaveText('0');
+    expect(await hud(page)).toBe(340);                              // …and the best still counts
+    await page.locator('.mg-fw .mg-skip, .mg-ir .mg-skip, .mg-head .mg-skip').first().click();   // give up this attempt
+    await page.locator('#confirm .yes').click();
     await expect(page.locator('.mg-end .mg-best')).toContainText('340');
     await page.locator('.mg-next').click();
     await expect(page.locator('#fTitle')).toHaveText('Santa made it home.', { timeout: 15_000 });
