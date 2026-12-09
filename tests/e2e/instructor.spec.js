@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test';
 import { encodeScore } from '../../js/scorecode.js';
 import { watchErrors } from './helpers.js';
 import { PIN_HASH } from '../../js/pin.js';
+import { run } from '../fixtures.js';
 
 test.describe('locked', () => {
   test('without the PIN nothing is shown, answer key included; a wrong PIN is refused', async ({ page }) => {
@@ -48,9 +49,9 @@ test('briefing: 9 slides by keyboard and click, practice stop works without poin
 test('leaderboard ranks, escapes names, and rejects edited codes; answer key covers 19 parts', async ({ page }) => {
   await page.goto('/instructor.html');
   await page.locator('.itabs [data-tab="board"]').click();
-  const a = encodeScore({ t: 'Elves', p: 4200, n: 19, s: 17, f: 4, e: 2300, d: 1, h: 3, k: 1 });
-  const b = encodeScore({ t: '<img src=x onerror=alert(1)>', p: 3100, n: 14, s: 12, f: 2, e: 2400, d: 2, h: 6, k: 2 });
-  const bad = encodeScore({ t: 'Grinches', p: 5850, n: 19, s: 19, f: 4, e: 60, d: 3, h: 0, k: 0 }).split('.')[0] + '.' + a.split('.')[1];
+  const a = encodeScore(run({ t: 'Elves', p: 4200, e: 2300 }));
+  const b = encodeScore(run({ t: '<img src=x onerror=alert(1)>', p: 3100, e: 2400 }));
+  const bad = encodeScore(run({ t: 'Grinches', p: 5850, e: 60 })).split('.')[0] + '.' + a.split('.')[1];
   let dialog = false;
   page.on('dialog', async (d) => { dialog = true; await d.dismiss(); });
   await page.fill('#codes', `team 1: ${a}\n${b} !!\n${bad}`);
@@ -59,7 +60,7 @@ test('leaderboard ranks, escapes names, and rejects edited codes; answer key cov
   await expect(rows).toHaveCount(2);
   await expect(rows.nth(0)).toContainText('Elves');
   await expect(rows.nth(0)).toContainText('4,200 / 5,850');
-  await expect(rows.nth(0)).toContainText('17 of 19');
+  await expect(rows.nth(0)).toContainText('15 of 19');
   await expect(rows.nth(1)).toContainText('<img src=x onerror=alert(1)>');
   await expect(page.locator('#board img')).toHaveCount(0);
   await expect(page.locator('#rejected')).toContainText('Grinches');
@@ -88,7 +89,7 @@ test('pasted codes and the slide survive a reload; Space after clicking Back sti
   await page.reload();
   await expect(page.locator('#slideCount')).toHaveText('3 / 9');
   await page.locator('.itabs [data-tab="board"]').click();
-  const a = encodeScore({ t: 'Elves', p: 4200, n: 19, s: 17, f: 4, e: 2300, d: 1, h: 3, k: 1 });
+  const a = encodeScore(run({ t: 'Elves', p: 4200, e: 2300 }));
   await page.fill('#codes', a);
   await page.locator('#rank').click();
   await page.reload();
@@ -96,4 +97,18 @@ test('pasted codes and the slide survive a reload; Space after clicking Back sti
   await page.locator('#clearCodes').click();
   await page.reload();
   await expect(page.locator('#board tbody tr')).toHaveCount(0);
+});
+
+test('a forged code is rejected with the reason, and a too-fast run is flagged for a check', async ({ page }) => {
+  await page.goto('/instructor.html');
+  await page.locator('.itabs [data-tab="board"]').click();
+  const base = run({ t: 'Forgers', p: 1200, e: 2000 });
+  const forged = encodeScore({ ...base, r: base.r.map((x, i) => (i === 0 ? [149, 0] : x)), p: 1199 });
+  const fast = encodeScore(run({ t: 'Speedy', p: 2950, e: 200 }));
+  await page.fill('#codes', `${forged}\n${fast}`);
+  await page.locator('#rank').click();
+  await expect(page.locator('#rejected')).toContainText('forged');
+  await expect(page.locator('#rejected')).toContainText('149 points');
+  await expect(page.locator('#board .lb-warn')).toHaveCount(1);
+  await expect(page.locator('.lb-checks')).toContainText('Speedy');
 });

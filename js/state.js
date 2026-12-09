@@ -1,5 +1,6 @@
 // A team's progress through the route, saved after every event so a refresh resumes exactly where they were.
 import { encodeScore } from './scorecode.js';
+import { sha256Hex } from './sha256.js';
 import { ROUTE } from './route.js';
 
 const KEY = 'santa-flight-v2';
@@ -20,11 +21,16 @@ export function safeLocalStorage() {
 
 const empty = () => ({ team: null, start: null, results: [], pendings: {}, current: null, errors: [], finishedAt: null });
 
+// A seal over the save, so a team that edits its progress in the browser's storage is flagged on the leaderboard.
+// Like the score checksum it can be recomputed by someone who reads the source; it stops casual edits.
+const seal = (json) => sha256Hex(json + '|elf-ledger').slice(0, 16);
+
 function load(storage) {
   try {
-    const d = JSON.parse(storage.getItem(KEY));
+    const { seal: kept, ...d } = JSON.parse(storage.getItem(KEY)) ?? {};
     if (d && Array.isArray(d.results)) {
       const data = { ...empty(), ...d, pendings: { ...(d.pendings ?? {}) } };
+      if (d.results.length && kept !== seal(JSON.stringify(d))) data.edited = true;
       if (d.pending?.id) data.pendings[d.pending.id] ??= d.pending.snapshot;   // older saves kept a single pending part
       delete data.pending;
       return data;
@@ -36,7 +42,10 @@ function load(storage) {
 const isGame = (id) => ROUTE.find((p) => p.id === id)?.type === 'game';
 
 export function createState(storage = safeLocalStorage(), now = Date.now) {
-  const save = () => { try { storage.setItem(KEY, JSON.stringify(state.data)); } catch { /* no persistence */ } };
+  const save = () => {
+    const json = JSON.stringify(state.data);
+    try { storage.setItem(KEY, JSON.stringify({ ...state.data, seal: seal(json) })); } catch { /* no persistence */ }
+  };
   const results = () => state.data.results;
 
   const state = {
@@ -103,7 +112,10 @@ export function createState(storage = safeLocalStorage(), now = Date.now) {
         s: r.filter((x) => !x.skipped && !x.error).length,
         f: r.filter((x) => isGame(x.id) && !x.skipped && !x.error).length,
         e: state.elapsedSeconds(), d: state.data.finishedAt,
-        h: state.hintsUsed(), k: state.skippedCount(),
+        h: state.hintsUsed(), k: state.skippedCount(), x: state.data.edited ? 1 : 0,
+        // Every part as [points, hints] in route order ([-1, 0] skipped, a third 1 if the part broke, null not reached),
+        // for the instructor page's checks.
+        r: ROUTE.map((p) => { const x = r.find((y) => y.id === p.id); return !x ? null : x.skipped ? [-1, 0] : x.error ? [x.points, x.hints || 0, 1] : [x.points, x.hints || 0]; }),
       });
     },
 

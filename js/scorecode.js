@@ -1,9 +1,11 @@
 // Score codes: SANTA-<base64url(JSON)>.<10-hex checksum>
-// The checksum only catches casual edits; the salt is in the page source, so it is not real security.
+// The checksum only catches casual edits (the salt is in the page source). The real checks are in audit.js: the code
+// carries every part's points (r) and whether the saved game was edited (x), and the instructor page checks them.
 import { sha256Hex } from './sha256.js';
 
 const SALT = '|sleighbells';
-const KEYS = ['t', 'p', 'n', 's', 'f', 'e', 'd', 'h', 'k'];
+const KEYS = ['t', 'p', 'n', 's', 'f', 'e', 'd', 'h', 'k', 'x', 'r'];
+const NUMBERS = KEYS.slice(1, -1);
 export const CODE_RE = /SANTA-[A-Za-z0-9_-]+\.[0-9a-f]{10}/g;
 
 const sign = (json) => sha256Hex(json + SALT).slice(0, 10);
@@ -37,7 +39,7 @@ export function decodeScore(code) {
   }
   const wellFormed =
     data && typeof data === 'object' && typeof data.t === 'string' &&
-    KEYS.slice(1).every((k) => Number.isFinite(data[k]));
+    NUMBERS.every((k) => Number.isFinite(data[k])) && Array.isArray(data.r);
   if (!wellFormed) return { ok: false, data: null, reason: 'format' };
   if (sign(json) !== m[2]) return { ok: false, data, reason: 'tampered' };
   return { ok: true, data };

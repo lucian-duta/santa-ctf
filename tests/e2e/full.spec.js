@@ -1,5 +1,6 @@
 // Whole-route play-throughs, run in Chromium, Firefox and WebKit. The fake clock fast-forwards flights and mini-game timers.
 import { test, expect } from '@playwright/test';
+import { auditRun } from '../../js/audit.js';
 import { ROUTE } from '../../js/route.js';
 import { decodeScore } from '../../js/scorecode.js';
 import { watchErrors, start, startAt, hud, saved, playFirewall, ddPlace, ddWave, zonesPart1, playIr, clickHot, waitForStop, startGame } from './helpers.js';
@@ -30,7 +31,8 @@ test('perfect run with full motion scores exactly 5,850', async ({ page }) => {
   const { code, expected, errors } = await playRoute(page, 'perfect', { reduced: false });
   expect(expected).toBe(5850);
   expect(code.ok).toBe(true);
-  expect(code.data).toMatchObject({ p: 5850, n: 19, s: 19, f: 4, h: 0, k: 0 });
+  expect(code.data).toMatchObject({ p: 5850, n: 19, s: 19, f: 4, h: 0, k: 0, x: 0 });
+  expect(auditRun(code.data, code.data.d).impossible).toEqual([]);   // a genuine code always passes the checks
   await expect(page.locator('#fTitle')).toHaveText('Santa made it home.');
   expect(errors).toEqual([]);
 });
@@ -39,6 +41,7 @@ test('skipping every part still finishes with a valid code', async ({ page }) =>
   const { code, errors } = await playRoute(page, 'skip');
   expect(code.ok).toBe(true);
   expect(code.data).toMatchObject({ p: 0, n: 19, s: 0, k: 19 });
+  expect(auditRun(code.data, code.data.d).impossible).toEqual([]);
   expect(errors).toEqual([]);
 });
 
@@ -47,6 +50,7 @@ test('getting everything wrong completes, and scores exactly what the rules say'
   expect(code.ok).toBe(true);
   expect(code.data.p).toBe(expected);
   expect(code.data.n).toBe(19);
+  expect(auditRun(code.data, code.data.d).impossible).toEqual([]);
   expect(expected).toBeGreaterThan(0);
   expect(errors).toEqual([]);
 });

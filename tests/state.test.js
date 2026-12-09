@@ -148,3 +148,33 @@ test('an older single-pending save is migrated', () => {
   st.setItem('santa-flight-v2', JSON.stringify({ team: 'A', start: 1, results: [], pending: { id: 's01', snapshot: { w: 1 } }, errors: [], finishedAt: null }));
   assert.deepEqual(createState(st).pendingFor('s01'), { w: 1 });
 });
+
+test('the finish code carries every part in route order, and a hand-edited save is flagged', async () => {
+  const { ROUTE } = await import('../js/route.js');
+  const store = memStore();
+  let t = 0; const s = createState(store, () => t); s.register('A');
+  s.recordPart('s01', { points: 113, hints: 1 });
+  s.recordPart('s02', { skipped: true });
+  t = 60_000;
+  const d = decodeScore(s.finish()).data;
+  assert.equal(d.r.length, ROUTE.length);
+  assert.deepEqual(d.r.slice(0, 3), [[113, 1], [-1, 0], null]);
+  assert.equal(d.x, 0);
+
+  const saved = JSON.parse(store.getItem('santa-flight-v2'));
+  saved.results[0].points = 150;                                 // a team edits its save in the browser
+  store.setItem('santa-flight-v2', JSON.stringify(saved));
+  const again = createState(store, () => t);
+  assert.equal(decodeScore(again.finish()).data.x, 1);
+});
+
+test('an ordinary reload is not mistaken for an edit', () => {
+  const store = memStore();
+  let t = 0; const s = createState(store, () => t); s.register('A');
+  s.recordPart('s01', { points: 150 });
+  s.savePending('s02', { phase: 'find' });
+  const back = createState(store, () => t);
+  back.recordPart('s02', { points: 120 });
+  t = 60_000;
+  assert.equal(decodeScore(createState(store, () => t).finish()).data.x, 0);
+});
