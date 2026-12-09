@@ -43,8 +43,8 @@ export const LEG3 = [
           <a ${D}>Back to the toy shop</a>
         </div>`, 'sc-win-gap')}`,
     fix: { question: 'How should the developers fix it?',
-      options: ['Hide the search box during December', 'Block any URL containing the word SELECT', 'Use parameterised queries, and show a generic error page while logging the details on the server', 'Move the database to a non-standard port'], answer: 2 },
-    why: 'A quote that breaks the query, a UNION SELECT for the users table and a classic OR \'1\'=\'1 login bypass are SQL injection. The error page then hands over the query, file paths and the exact database version. Parameterised queries fix the cause; generic errors stop the leak.',
+      options: ["Escape quotes in the search box with JavaScript in the browser, and show a friendly error page", "Block any URL containing SELECT, UNION or OR, and keep the detailed errors for debugging", "Use parameterised queries, and show a generic error page while logging the details on the server", "Turn off detailed errors and rely on a strong admin password to stop the login trick"], answer: 2 },
+    why: 'A quote that breaks the query, a UNION SELECT for the users table and a classic OR \'1\'=\'1 login bypass are SQL injection; the 302 redirect suggests the bypass logged them in. The error page then hands over the query, file paths and the exact database version. Parameterised queries fix the cause; generic errors stop the leak.',
     answerKey: 'Line 18: UNION SELECT; line 30: OR \'1\'=\'1 login; the error page leaks the query and MySQL version. Fix: parameterised queries + generic errors.',
   }),
 
@@ -67,8 +67,8 @@ export const LEG3 = [
         <tr ${D}><th>Extended key usage</th><td>TLS Web Server Authentication</td></tr>
       </table>`),
     fix: { question: 'What should the sleigh team do?',
-      options: ['Reissue it from the internal CA for sleigh-portal.northpole.np, signed with SHA-256 and a 2048-bit or larger key', 'Tell users to click through the browser warning', 'Change the expiry date on the existing certificate', 'Switch the portal to plain HTTP until January'], answer: 0 },
-    why: 'The name does not match the site (northpo1e, not northpole), it expired a year ago, and SHA-1 with a 1024-bit RSA key is too weak to trust. Browsers will warn, and users who learn to click through warnings are easy to attack.',
+      options: ["Reissue it from the internal CA for sleigh-portal.northpole.np, signed with SHA-256 and a 2048-bit or larger key", "Add this certificate to every browser's trusted list so the warning goes away, and renew it next year", "Edit the Valid to date of the existing certificate to 2027 and upload it to the portal again", "Replace it with a self-signed certificate for *.northpole.np using SHA-1 and a 4096-bit RSA key"], answer: 0 },
+    why: 'The name does not match the site (northpo1e, not northpole), it expired a year ago, and SHA-1 with a 1024-bit RSA key is too weak to trust. Browsers will warn, and users who learn to click through warnings are easy to attack. A certificate for a look-alike name can also mean someone is intercepting the connection.',
     answerKey: 'Problems: name *.northpo1e.np; expired 2025-12-01; sha1 + RSA 1024. Fix: reissue from internal CA, correct name, SHA-256, 2048+ bit.',
   }),
 
@@ -95,7 +95,7 @@ export const LEG3 = [
         <div ${D}>-rwxr-xr-x 1 root root   18240 /usr/local/bin/toy-inventory</div>
       </div>`, 'sc-win-gap')}`,
     fix: { question: 'What closes all three?',
-      options: ['Give every elf full sudo so nobody needs workarounds', 'Delete /etc/shadow', 'Add more logging but leave the settings as they are', 'Remove the vim sudo rule, remove the SUID bit from find, and make backup.sh writable only by root'], answer: 3 },
+      options: ["Require a password for the vim sudo rule, remove the SUID bit from passwd, and leave the rest as it is", "Turn on logging for sudo and cron and review the logs weekly, leaving all the settings as they are", "Give every elf full sudo (with a password) so nobody needs vim or find as a workaround any more", "Remove the vim sudo rule, remove the SUID bit from find, and make backup.sh writable only by root"], answer: 3 },
     why: 'vim run through sudo can open a root shell; SUID find runs as root and can execute commands with -exec; and anyone can edit a script that root runs every day. Least privilege removes each path. passwd being SUID is normal.',
     answerKey: 'Problems: elf NOPASSWD vim; SUID /usr/bin/find; world-writable /etc/cron.daily/backup.sh. Fix: remove each.',
   }),
@@ -140,7 +140,7 @@ export const LEG3 = [
         <tr ${D}><th>Release notes</th><td>Improved arm calibration, faster gift wrapping</td></tr>
       </table>`),
     fix: { question: 'What should the workshop do?',
-      options: ['Install it; the hashes are almost identical', 'Do not install it. Download it from the vendor over HTTPS and check that the hash and signature match', 'Install it on one robot first to see what happens', 'Rename the file and install it'], answer: 1 },
+      options: ["Install it: two characters out of 64 is a rounding difference that is normal for large files", "Do not install it. Download it from the vendor over HTTPS and check that the hash and signature match", "Install it on one robot first, and roll it out to the rest if that robot still works", "Download it again from the same mirror, and install it if the second hash matches the first"], answer: 1 },
     why: 'A hash that differs by even one character means the file is not the one the vendor published. It came over plain HTTP from an unofficial mirror and the signature was never checked, which is how tampered updates get into supply chains.',
     answerKey: 'Problems: hash mismatch (…96f2 1c d985… vs …96f2 00 d985…); signature not verified; downloaded over HTTP from a mirror. Fix: get it from the vendor over HTTPS, verify hash and signature.',
   }),

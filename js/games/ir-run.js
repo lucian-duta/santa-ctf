@@ -22,7 +22,7 @@ export const IR = {
   turns: [
     { situation: '23:58. A ransom note has appeared on the gift-list server. EDR is alerting on other hosts too.', phase: 'Detection and analysis', right: 'scope', options: ['pay', 'scope', 'reboot', 'emailall'] },
     { situation: 'EDR confirms three infected hosts: the gift-list server, the file server and the toy database. It is spreading.', phase: 'Containment', right: 'isolate', options: ['poweroff', 'pay', 'isolate', 'reboot'] },
-    { situation: 'The spread has stopped. The police and your insurer will want to know exactly what happened.', phase: 'Evidence (forensics)', right: 'evidence', options: ['wipe', 'evidence', 'poweroff', 'emailall'] },
+    { situation: 'The spread has stopped. The police and your insurer will want to know exactly what happened.', phase: 'Containment: preserve evidence (digital forensics)', right: 'evidence', options: ['wipe', 'evidence', 'poweroff', 'emailall'] },
     { situation: 'Evidence is safe. Analysis shows the attackers got in through Remote Desktop exposed to the internet.', phase: 'Eradication', right: 'eradicate', options: ['restoreover', 'pay', 'reboot', 'eradicate'] },
     { situation: 'The malware is gone and RDP is closed. Gift lists are still encrypted.', phase: 'Recovery', right: 'recover', options: ['recover', 'pay', 'emailall', 'reboot'] },
     { situation: 'Everything is back. It is 04:30 and Santa leaves at dawn.', phase: 'Lessons learned', right: 'lessons', options: ['deletelogs', 'emailall', 'reboot', 'lessons'] },

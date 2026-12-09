@@ -20,7 +20,7 @@ export const LEG1 = [
         <p>Kind regards,<br>IT Service Desk</p>
       </div>`),
     fix: { question: 'What should Santa do with this email?',
-      options: ["Click the link but don't type anything, just to see where it goes", 'Report it as phishing and delete it, without replying or clicking', 'Reply and ask North Pole IT to confirm the email is genuine', 'Forward it to all the elves so they know to watch out for it'], answer: 1 },
+      options: ["Reply with an old password, so the attacker gets nothing useful", 'Report it as phishing and delete it, without replying or clicking', 'Reply and ask North Pole IT to confirm the email is genuine', 'Forward it to all the elves so they know to watch out for it'], answer: 1 },
     why: 'The sender domain is "northpo1e" with a number one, on a .xyz address: typosquatting a look-alike domain to impersonate a brand. Attackers add urgency so you act before you check. Report it so IT can block it for everyone.',
     answerKey: 'Spot the look-alike sender northpo1e-helpdesk.xyz. Fix: report as phishing, never reply with credentials.',
   }),
@@ -54,7 +54,7 @@ export const LEG1 = [
       <g ${P}><circle cx="362" cy="180" r="24" fill="#c7d9a1"/><path d="M332 182 q30 -70 60 0 z" fill="#4a5a2a"/><rect x="340" y="204" width="44" height="80" rx="12" fill="#4a5a2a"/><rect x="345" y="284" width="12" height="18" fill="#222"/><rect x="367" y="284" width="12" height="18" fill="#222"/><circle cx="354" cy="182" r="3" fill="#111"/><circle cx="370" cy="182" r="3" fill="#111"/></g>
     </svg>`,
     fix: { question: 'What would stop this from happening?',
-      options: ['Put up a bigger "Badge holders only" sign right next to the door', 'One person per badge swipe, and staff politely challenge anyone following', 'Add a second camera so the guard can check who came in afterwards', 'Let elves sign their guests in later, as long as they vouch for them'], answer: 1 },
+      options: ['Put up a bigger "Badge holders only" sign right next to the door', 'One person per swipe, and staff politely challenge anyone following', 'Add a second camera so the guard can check who came in afterwards', 'Let elves sign their guests in later, as long as they vouch for them'], answer: 1 },
     why: 'Tailgating is walking in behind someone who badged in. Badge readers only work if each person swipes and staff challenge anyone without a badge. An access control vestibule (mantrap) enforces one person at a time.',
     answerKey: 'Spot the hooded stranger following the elf. Fix: one swipe per person, challenge followers.',
   }),
@@ -94,7 +94,7 @@ export const LEG1 = [
     </svg>`,
     fix: { question: 'What should Santa do next time?',
       options: ['Lock the screen every time he steps away (Windows key + L)', 'Set the screen to lock by itself after 30 minutes of no use', 'Close the office door behind him whenever he goes out', 'Turn the screen away from the window so nobody can see it'], answer: 0 },
-    why: 'An unlocked, logged-in admin session lets anyone act as Santa. Locking the screen takes one second and is a core habit taught in security awareness training.',
+    why: 'An unlocked, logged-in admin session lets anyone act as Santa. Locking the screen takes one second and is a core habit taught in security awareness training. An automatic lock after a few minutes is a good safety net, but 30 minutes is far too long to rely on.',
     answerKey: 'Spot the unlocked laptop logged in as santa. Fix: lock the screen when away.',
   }),
 ];

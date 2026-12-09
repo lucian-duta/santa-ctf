@@ -14,18 +14,18 @@ export const SLOTS = [
 export const DDOS = {
   budget: 10, planMs: 60_000, waveMs: 15_000,
   cards: {
-    scrub: { label: 'Upstream scrubbing (ISP)', cost: 4, slots: ['edge'], stops: 'udp', text: 'Drops UDP floods and reflected (amplified) replies before they reach you. It does not track TCP connections.' },
+    scrub: { label: 'Upstream UDP filtering (ISP)', cost: 4, slots: ['edge'], stops: 'udp', text: 'Your ISP drops UDP floods and reflected (amplified) replies before they fill your link. This plan filters UDP only: TCP passes straight through.' },
     rate: { label: 'Rate limiting per source IP', cost: 2, slots: ['perimeter', 'proxy'], stops: 'http', text: 'Caps how many HTTP requests per second each IP address can make.' },
-    waf: { label: 'Web application firewall', cost: 3, slots: ['perimeter', 'proxy'], stops: null, text: 'Blocks malicious request patterns such as SQL injection and XSS. It does not limit traffic volume.' },
+    waf: { label: 'Web application firewall', cost: 3, slots: ['perimeter', 'proxy'], stops: null, text: 'Blocks malicious request patterns such as SQL injection and XSS. This one has no rate-based rules, so it does not limit how many requests arrive.' },
     syn: { label: 'SYN cookies', cost: 1, slots: ['perimeter', 'proxy'], stops: 'syn', text: 'Answers TCP connection requests without holding half-open connections in memory.' },
     rproxy: { label: 'Reverse proxy with timeouts', cost: 2, slots: ['proxy'], stops: 'slow', text: 'Holds client connections itself and drops ones that send too slowly.' },
-    big: { label: 'Bigger server', cost: 5, slots: ['edge', 'perimeter', 'proxy'], stops: null, text: 'More CPU and memory for the web server.' },
+    big: { label: 'Bigger server', cost: 5, slots: ['proxy'], stops: null, text: 'More CPU and memory for the web server.' },
   },
   waves: [
     { name: 'Wave 1', vectors: ['udp'], monitor: ['Inbound traffic: 9.2 Gbps (normal: 0.3 Gbps)', '94% UDP, from source ports 123 and 53 (NTP and DNS replies nobody asked for)', 'About 30,000 different source addresses'] },
-    { name: 'Wave 2', vectors: ['syn'], monitor: ['TCP SYN packets: 480,000 per second, from spoofed (random) source addresses', '96% of connections stay half-open (no final ACK)', 'Bandwidth is normal; the connection table is full'] },
+    { name: 'Wave 2', vectors: ['syn'], monitor: ['TCP SYN packets: 480,000 per second, from spoofed (random) source addresses', '96% of connections stay half-open (no final ACK)', 'Bandwidth is only a little above normal (0.6 Gbps); the connection table is full'] },
     { name: 'Wave 3', vectors: ['udp', 'http'], monitor: ['Two things at once.', 'UDP from source ports 123 and 53 is back: 7.8 Gbps of replies nobody asked for', 'At the same time: 20,000 HTTP GET requests per second to /search?q=…, from only 40 source IPs (about 500 per second each), well-formed, no attack strings'] },
-    { name: 'Wave 4', vectors: ['syn', 'slow'], monitor: ['Two things at once.', 'TCP SYN packets: 400,000 per second from spoofed addresses, half-open connections piling up', 'At the same time: 1,800 connections open for over 5 minutes, each sending one header line every 10 seconds', 'UDP and HTTP request rates are back to normal'] },
+    { name: 'Wave 4', vectors: ['syn', 'slow'], monitor: ['Two things at once.', 'TCP SYN packets: 400,000 per second from spoofed addresses, half-open connections piling up', 'At the same time: 1,800 connections open for over 5 minutes, each sending one header line every 10 seconds and never finishing the request (very few requests per second)', 'UDP and HTTP request rates are back to normal'] },
   ],
 };
 

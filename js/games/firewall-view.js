@@ -11,7 +11,7 @@ export function playFirewall(container, { snapshot, confirm, onEvent, onDone }) 
     create: (snap) => createFirewallRun(FIREWALL, snap), snapshot, max: MAX_POINTS, onEvent, onDone, confirm,
     kicker: 'Mini-game 1 of 4', title: 'Firewall rush',
     introText: `<p>Packets are racing toward the workshop firewall. For each one, check the rule sheet (below) and decide: <b>Allow</b> or <b>Block</b>.</p>
-      <ul><li>Right call: +15</li><li>Blocking good traffic: −10</li><li>Letting an attack in (a <b>breach</b>): −20</li><li>A packet that reaches the wall undecided: 0 if it was legitimate, a breach if it wasn't</li></ul>
+      <ul><li>Right call: +15</li><li>Blocking good traffic: −10</li><li>Allowing a packet the rules say to block (a <b>breach</b>): −20</li><li>A packet that reaches the wall undecided: 0 if it was legitimate, a breach if it wasn't</li></ul>
       <p>The highlighted packet is always the one your next decision applies to. Keys: <kbd>A</kbd> allow, <kbd>B</kbd> block. About 70 seconds; it speeds up. 24 packets, maximum 300 points.</p>
       ${ruleSheet()}<p>The rule sheet stays on screen while you play.</p>`,
     endTitle: (r) => (r.settled() < FIREWALL.packets.length ? 'Attempt ended early' : r.breaches() ? `${r.breaches()} breach${r.breaches() > 1 ? 'es' : ''} got through` : 'Not a single breach'),

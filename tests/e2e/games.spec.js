@@ -217,10 +217,10 @@ test.describe('Reading time before a mini-game', () => {
     await startAt(page, 5, 'Test Crew', { clock: true });
     const start = page.locator('.mg-intro .mg-start');
     await expect(start).toBeDisabled();
-    await expect(start).toContainText('15');
+    await expect(start).toContainText(/unlocks in 1[45]s/);           // a second of slack: the clock keeps running between checks
     await page.clock.runFor(8_000);
     await expect(start).toBeDisabled();
-    await expect(start).toContainText('7');
+    await expect(start).toContainText(/unlocks in [5-7]s/);
     await page.clock.runFor(7_500);
     await expect(start).toBeEnabled();
     await expect(start).toHaveText('Start');

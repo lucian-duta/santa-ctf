@@ -45,23 +45,20 @@ test('no defences: two waves survived at 25, third takes the server down', () =>
 test('placement rules: slot, budget, occupied, already used, phase', () => {
   const r = createDdosRun(DDOS); r.start();
   assert.deepEqual(r.place('waf', 'edge'), { ok: false, reason: 'slot' });
-  assert.deepEqual(r.place('big', 'edge'), { ok: true });
-  assert.deepEqual(r.place('scrub', 'edge'), { ok: false, reason: 'occupied' });
-  assert.deepEqual(r.place('waf', 'perimeter'), { ok: true });
-  assert.equal(r.coins(), 2);
-  assert.deepEqual(r.place('rproxy', 'proxy'), { ok: true });
-  assert.deepEqual(r.place('syn', 'proxy'), { ok: false, reason: 'occupied' });
-  r.remove('proxy');
-  assert.deepEqual(r.place('rate', 'perimeter'), { ok: false, reason: 'occupied' });
-  assert.deepEqual(r.place('waf', 'proxy'), { ok: false, reason: 'used' });
-  r.remove('edge'); assert.equal(r.coins(), 7);
+  assert.deepEqual(r.place('big', 'edge'), { ok: false, reason: 'slot' });     // a bigger server goes by the server
   assert.deepEqual(r.place('scrub', 'edge'), { ok: true });
+  assert.deepEqual(r.place('big', 'proxy'), { ok: true });
+  assert.equal(r.coins(), 1);
+  assert.deepEqual(r.place('syn', 'proxy'), { ok: false, reason: 'occupied' });
+  assert.deepEqual(r.place('waf', 'perimeter'), { ok: false, reason: 'coins' });
+  assert.deepEqual(r.place('syn', 'perimeter'), { ok: true });
+  assert.deepEqual(r.place('rate', 'perimeter'), { ok: false, reason: 'occupied' });
+  assert.deepEqual(r.place('rproxy', 'perimeter'), { ok: false, reason: 'slot' });
+  r.remove('proxy'); assert.equal(r.coins(), 5);
   assert.deepEqual(r.place('rproxy', 'proxy'), { ok: true });
-  assert.deepEqual(r.place('syn', 'edge'), { ok: false, reason: 'slot' });
-  r.remove('proxy');
-  assert.deepEqual(r.place('big', 'proxy'), { ok: false, reason: 'coins' });
+  assert.deepEqual(r.place('syn', 'proxy'), { ok: false, reason: 'used' });
   r.startWave();
-  assert.deepEqual(r.place('syn', 'proxy'), { ok: false, reason: 'phase' });
+  assert.deepEqual(r.place('waf', 'perimeter'), { ok: false, reason: 'phase' });
   r.remove('edge');
   assert.equal(r.slots().edge, 'scrub');
 });

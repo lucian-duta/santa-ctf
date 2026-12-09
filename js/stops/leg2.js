@@ -49,14 +49,14 @@ export const LEG2 = [
         <tr ${D}><th>DNS servers</th><td>10.0.1.53, 9.9.9.9</td></tr>
       </table>`),
     fix: { question: 'Which plan fixes this router?',
-      options: ['Rename the Wi-Fi network and reboot the router', 'Set a strong unique admin password, turn off remote admin, and switch Wi-Fi to WPA3', 'Switch Wi-Fi to WPA3 and leave the rest', 'Turn the firewall off to free up memory'], answer: 1 },
+      options: ["Keep admin/admin, but turn off remote admin and hide the Wi-Fi network name (SSID)", "Set a strong unique admin password, turn off remote admin, and switch Wi-Fi to WPA3", "Switch Wi-Fi to WPA3 and move remote admin from port 8080 to a random high port", "Turn on MAC address filtering and change the Wi-Fi password, keeping WEP for old devices"], answer: 1 },
     why: 'Default logins are published online and remote admin puts that login page on the internet; WEP can be cracked in minutes. Hardening means changing defaults, turning off what you do not need, and using current encryption.',
     answerKey: 'Problems: admin/admin with remote admin on; WEP. Fix: strong password + remote admin off + WPA3.',
   }),
 
   stop({
     id: 's07', leg: 2, title: 'Raw email headers', domain: '4', objective: '4.5', topic: 'Email security (SPF, DKIM, DMARC)',
-    prompt: 'Santa forwarded the raw headers of that "IT" email. Find the 2 things that prove it did not come from North Pole IT.',
+    prompt: 'A second "IT" email reached Santa, and this one even shows From: it@northpole.np. Find the 2 things in its raw headers that prove it did not come from North Pole IT.',
     problems: [{ id: 'envelope' }, { id: 'dmarc' }],
     hints: ['Compare the domain in From: with the domain the mail actually came from (Return-Path, Received, Message-ID).', 'Read Authentication-Results carefully. SPF passing for the attacker\'s own domain proves nothing. Which check compares against the From: domain?'],
     art: win('Show original · message headers', `
@@ -67,7 +67,7 @@ export const LEG2 = [
         <div ${hot('dmarc')}>Authentication-Results: mx.northpole.np; spf=pass smtp.mailfrom=northpo1e-helpdesk.xyz; dkim=none; dmarc=fail (p=none) header.from=northpole.np</div>
         <div ${hot('envelope')}>From: "North Pole IT" &lt;it@northpole.np&gt;</div>
         <div ${D}>To: santa@northpole.np</div>
-        <div>Subject: Urgent: your sleigh password expires today</div>
+        <div>Subject: Action needed: confirm your sleigh account today</div>
         <div ${D}>Date: Wed, 23 Dec 2026 06:12:00 +0000</div>
         <div ${hot('envelope')}>Message-ID: &lt;8812.a1f0@mail.northpo1e-helpdesk.xyz&gt;</div>
         <div ${D}>MIME-Version: 1.0</div>
@@ -86,7 +86,7 @@ export const LEG2 = [
     hints: ['Filter for the attacker\'s IP address. Failed logins show the attempt; look for the moment it worked.', 'Once in, attackers try to become root. Filter for sudo and look for an unusual user and command.'],
     art: win('/var/log/auth.log (200 lines)', `<div class="sc-log sc-mono sc-scroll">${authLog()}</div>`),
     fix: { question: 'What is the best next step?',
-      options: ['Delete auth.log so the attacker cannot read it', 'Restart the SSH service', 'Disable jingle\'s account, block 203.0.113.66, and check what was run as root', 'Reset elfops\'s password'], answer: 2 },
+      options: ["Delete auth.log so the attacker cannot read what was recorded about them", "Restart the SSH service so the attacker's session drops, then carry on as normal", "Disable jingle's account, block 203.0.113.66, and check what was run as root", "Reset elfops's password and block the 198.51.100.x addresses that tried admin"], answer: 2 },
     why: 'Dozens of failures from one IP followed by a success means a guessed password. The sudo to /bin/bash straight after shows a root shell. Contain the account and source, then investigate what root did.',
     answerKey: 'Line 159: Accepted password for jingle from 203.0.113.66; line 164: sudo jingle COMMAND=/bin/bash. Fix: disable account, block IP, investigate.',
   }),
@@ -109,7 +109,7 @@ export const LEG2 = [
         <tr ${D}><td>107</td><td>SSH</td><td>Encrypted packet (len=96)</td></tr>
       </table>`),
     fix: { question: 'How do you fix it?',
-      options: ['Replace Telnet with SSH and HTTP with HTTPS', 'Make the passwords longer', 'Base64-encode the passwords twice', 'Move Telnet to port 2323'], answer: 0 },
+      options: ["Replace Telnet with SSH and HTTP with HTTPS, so every session is encrypted", "Keep Telnet and HTTP, but make both passwords at least 16 characters long", "Base64-encode the HTTP password a second time before it is sent", "Move Telnet to port 2323 and the admin page to port 8080"], answer: 0 },
     why: 'Telnet and HTTP send everything as readable text. Basic auth is only Base64, which anyone can decode (santa:christmas). Encrypted protocols such as SSH and HTTPS protect the whole session.',
     answerKey: 'Packets 103 (TELNET Password: Sn0wfl4ke!) and 105 (HTTP Basic, decodes to santa:christmas). Fix: SSH + HTTPS.',
   }),
@@ -129,7 +129,7 @@ export const LEG2 = [
         <tr ${D}><td>holly</td><td>Argon2id</td><td>yes</td><td>$argon2id$v=19$m=65536…</td></tr>
       </table>`),
     fix: { question: 'What should the workshop do?',
-      options: ['Hide the hash column from admins', 'Switch santa to SHA-1 like tinsel and sprocket', 'Base64-encode the hashes', 'Move everyone to a salted slow hash (bcrypt or Argon2) and force resets for santa, tinsel and sprocket'], answer: 3 },
+      options: ["Hide the hash column from admins and encrypt the users.db file with AES", "Switch santa from MD5 to unsalted SHA-256, and leave tinsel and sprocket on SHA-1", "Add one shared, fixed salt to every password but keep MD5 and SHA-1 for speed", "Rehash with a salted slow algorithm (bcrypt or Argon2) and force resets for santa, tinsel and sprocket"], answer: 3 },
     why: 'Unsalted fast hashes are cracked instantly from lookup tables (santa\'s is "christmas"), and identical unsalted hashes reveal a shared password. A unique salt and a slow algorithm make every guess expensive.',
     answerKey: 'Problems: santa MD5 unsalted; tinsel and sprocket identical unsalted SHA-1 hashes. Fix: bcrypt/Argon2 with salt + resets.',
   }),

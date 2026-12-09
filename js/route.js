@@ -15,7 +15,7 @@ export const ROUTE = [
 export const LEGS = [
   { leg: 1, title: 'Leaving the North Pole', first: 0, intro: 'One problem per stop. Click it, then pick the fix.' },
   { leg: 2, title: 'Over the cities', first: 6, intro: 'Two problems per stop. Use the filter and decoder: selecting and copying text is free.' },
-  { leg: 3, title: 'The last chimneys', first: 12, intro: 'Three problems per stop, and nobody says where to look.' },
+  { leg: 3, title: 'The last chimneys', first: 12, intro: 'Three problems or a multi-step task per stop, with much less help on where to look.' },
 ];
 
 export const partIndex = (id) => ROUTE.findIndex((p) => p.id === id);
