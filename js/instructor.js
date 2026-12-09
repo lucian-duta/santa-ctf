@@ -6,7 +6,7 @@ import { renderStop } from './stop-view.js';
 
 // Every part of the route with its title and Security+ mapping, in route order.
 const PARTS = ROUTE.map((p) => ({ ...p, ...(p.type === 'stop' ? STOPS[p.id] : GAME_INFO[p.id]) }));
-import { extractCodes, rankCodes } from './leaderboard.js';
+import { extractCodes, incompleteCodes, rankCodes } from './leaderboard.js';
 import { MAX_SCORE } from './scoring.js';
 
 export function escapeHtml(s) {
@@ -22,10 +22,10 @@ if (typeof document !== 'undefined') {
 
 // Nothing on this page (answer key included) is built until the PIN is right. Unlocking lasts for this browser tab.
 async function gate() {
-  const { checkPin, PIN_HASH } = await import('./pin.js');
+  const { checkPin } = await import('./pin.js');
   const KEY = 'santa-instructor-unlock';
   const open = () => { document.body.classList.add('unlocked'); document.querySelector('#pinGate').remove(); boot(); };
-  try { if (sessionStorage.getItem(KEY) === PIN_HASH) return open(); } catch { /* private mode */ }
+  try { const kept = sessionStorage.getItem(KEY); if (kept && await checkPin(kept)) return open(); } catch { /* private mode */ }
   const form = document.querySelector('#pinGate'), input = document.querySelector('#pinInput'), msg = document.querySelector('#pinMsg');
   input.focus();
   form.addEventListener('submit', async (e) => {
@@ -35,7 +35,7 @@ async function gate() {
     const ok = await checkPin(input.value);
     form.querySelector('button').disabled = false;
     if (!ok) { msg.textContent = 'That PIN is not right.'; input.select(); return; }
-    try { sessionStorage.setItem(KEY, PIN_HASH); } catch { /* ignore */ }
+    try { sessionStorage.setItem(KEY, input.value.trim()); } catch { /* ignore */ }   // this tab only; checked again on reload
     open();
   });
 }
@@ -57,9 +57,9 @@ async function boot() {
   const fitUrls = () => {
     for (const el of document.querySelectorAll('.game-url')) {
       if (!el.offsetParent) continue;
-      el.style.fontSize = '';
+      el.style.removeProperty('font-size');
       const room = el.parentElement.clientWidth * 0.96;
-      if (el.scrollWidth > room) el.style.fontSize = `${Math.max(18, parseFloat(getComputedStyle(el).fontSize) * room / el.scrollWidth)}px`;
+      if (el.scrollWidth > room) el.style.setProperty('font-size', `${Math.max(18, parseFloat(getComputedStyle(el).fontSize) * room / el.scrollWidth)}px`, 'important');
     }
   };
   addEventListener('resize', fitUrls);
@@ -135,14 +135,25 @@ async function boot() {
   // ---------- leaderboard ----------
   const SAVED = 'santa-instructor-codes';
   const reasons = { tampered: 'the code was edited after it was issued', impossible: 'this code was forged: the game cannot produce these numbers' };
-  $('#codes').addEventListener('input', () => { try { localStorage.setItem(SAVED, $('#codes').value); } catch { /* private mode */ } });
+  let reRank = 0;
+  $('#codes').addEventListener('input', () => {
+    try { localStorage.setItem(SAVED, $('#codes').value); } catch { /* private mode */ }
+    clearTimeout(reRank); reRank = setTimeout(rank, 400);   // late codes are ranked as soon as they're pasted
+  });
+  $('#present').addEventListener('click', () => {
+    const on = document.body.classList.toggle('presenting');
+    $('#present').textContent = on ? 'Back to the full view' : 'Show results only (for the projector)';
+  });
   $('#clearCodes')?.addEventListener('click', () => {
-    $('#codes').value = ''; $('#board').innerHTML = ''; $('#rejected').innerHTML = '';
+    if (!confirm('Clear every pasted code and the leaderboard? This cannot be undone.')) return;
+    $('#codes').value = ''; $('#board').innerHTML = ''; $('#rejected').innerHTML = ''; $('#incomplete').innerHTML = '';
     try { localStorage.removeItem(SAVED); } catch { /* ignore */ }
   });
   $('#rank').addEventListener('click', rank);
   function rank() {
     const { ranked, rejected } = rankCodes(extractCodes($('#codes').value));
+    const cut = incompleteCodes($('#codes').value);
+    $('#incomplete').innerHTML = cut.length ? `<h3>Cut off in the chat</h3><ul>${cut.map((c) => `<li>A code was pasted incomplete: ask the team to send it again.<br><code>${escapeHtml(c.slice(0, 48))}…</code></li>`).join('')}</ul>` : '';
     const name = (r) => escapeHtml(String(r.t).trim() || '(no name)');
     const shared = ranked.filter((r) => r.sameName).length, flagged = ranked.filter((r) => r.flags?.length);
     $('#board').innerHTML = ranked.length
@@ -165,6 +176,6 @@ async function boot() {
 
   // Come back to the same tab and slide after a reload.
   const [tab, n] = location.hash.slice(1).split('/');
-  if (['video', 'projector', 'board'].includes(tab) && document.querySelector(`#tab-${tab}`)) show(tab);
+  if (['video', 'projector', 'board', 'answers'].includes(tab) && document.querySelector(`#tab-${tab}`)) show(tab);
   else { current = Math.max(0, (Number(n) || 1) - 1); show('brief'); }
 }

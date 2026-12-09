@@ -190,8 +190,10 @@ async function finish() {
   if (ending) return;
   ending = true;
   // The part on screen counts only if the team actually did something in it (an untouched part isn't "got through").
+  let cutShort = false;   // finished part-way through a part: Santa didn't quite make it home
   if (current?.run && (banked() > 0 || current.run.phase === 'skipped' || state.pendingFor(current.id))) {
     const skipped = current.run.phase === 'skipped';
+    cutShort = !skipped && !(current.run.isDone?.() ?? current.run.phase === 'done');
     state.recordPart(current.id, { points: skipped ? 0 : banked(), skipped, hints: hintsOf(current.run) });
   }
   current = null;
@@ -200,8 +202,9 @@ async function finish() {
   hud();
   await sky.land();
   const r = state.data.results;
-  $('#fTitle').textContent = r.length === TOTAL ? 'Santa made it home.' : 'Santa landed early.';
-  $('#fSub').textContent = r.length === TOTAL
+  const home = r.length === TOTAL && !cutShort;
+  $('#fTitle').textContent = home ? 'Santa made it home.' : 'Santa landed early.';
+  $('#fSub').textContent = home
     ? `Your crew made it through all ${TOTAL} parts of the route.`
     : `Your crew got through ${r.length} of ${TOTAL} parts before landing.`;
   $('#fScore').textContent = state.score().toLocaleString('en-GB');

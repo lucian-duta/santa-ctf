@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { encodeScore } from '../js/scorecode.js';
 import { extractCodes, rankCodes } from '../js/leaderboard.js';
 import { run } from './fixtures.js';
+import { ROUTE } from '../js/route.js';
 
 const NOW = Date.now();
 const A = encodeScore(run({ t: 'Elves', p: 900, e: 2000, d: NOW - 100_000 }));
@@ -59,4 +60,21 @@ test('a believable but too-fast run is ranked with a flag for the instructor to 
   const { ranked } = rankCodes([fast], NOW);
   assert.equal(ranked.length, 1);
   assert.ok(ranked[0].flags.some((m) => /faster/.test(m)));
+});
+
+test('two different codes for the same run are flagged with both scores, never silently merged', () => {
+  const real = run({ t: 'Tinsel Hackers', p: 1200, e: 1800, d: NOW });
+  const edited = { ...real, r: real.r.map((x) => x), p: 1350 };
+  const i = edited.r.findIndex((x, k) => x === null && ROUTE[k].type === 'stop');
+  edited.r[i] = [150, 0]; edited.n++; edited.s++;
+  const { ranked } = rankCodes([encodeScore(real), encodeScore(edited)], NOW);
+  assert.equal(ranked.length, 1);
+  assert.ok(ranked[0].flags.some((m) => /two different codes/.test(m) && /1,?200/.test(m) && /1,?350/.test(m)));
+});
+
+test('a cut-off code is reported as incomplete instead of vanishing', async () => {
+  const { incompleteCodes } = await import('../js/leaderboard.js');
+  const c = encodeScore(run({ t: 'Cut', p: 300, d: NOW }));
+  assert.deepEqual(incompleteCodes(`here: ${c.slice(0, 40)}`), [c.slice(0, 40)]);
+  assert.deepEqual(incompleteCodes(`here: ${c}`), []);
 });

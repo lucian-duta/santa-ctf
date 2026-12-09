@@ -23,7 +23,8 @@
   <button data-tab="brief" aria-selected="true">Briefing</button>
   <button data-tab="video" aria-selected="false">Intro video</button>
   <button data-tab="projector" aria-selected="false">Game address</button>
-  <button data-tab="board" aria-selected="false">Leaderboard and answers</button>
+  <button data-tab="board" aria-selected="false">Leaderboard</button>
+  <button data-tab="answers" aria-selected="false">Answers</button>
 </nav>
 
 <!-- ================= Briefing ================= -->
@@ -49,7 +50,7 @@
         <li>Type your team name and click <b>Take off</b>. Your clock starts.</li>
         <li>At each stop, <b>find every problem</b> in the picture, then <b>pick the fix</b>.</li>
         <li>Stuck? A <b>hint</b> costs 25% of that stop, or click the <b>route at the top</b> to jump elsewhere and come back later.</li>
-        <li><b>Skip</b> gives that stop 0 points and there's no way back, so jump away instead if you might return.</li>
+        <li><b>Skip</b> gives that stop or mini-game 0 points (even points already scored in it) and there's no way back, so jump away instead if you might return.</li>
         <li>Each mini-game shows its rules first: <b>Start</b> unlocks after 15 seconds. Retry as often as you like: your best attempt counts.</li>
       </ol>
     </article>
@@ -134,17 +135,22 @@
     <h2>Leaderboard</h2>
     <p>Paste every score code the teams sent you. Chat messages are fine: the codes are picked out automatically.</p>
     <textarea id="codes" rows="6" spellcheck="false" aria-label="Score codes"></textarea>
-    <p><button class="btn" id="rank" type="button">Rank teams</button> <button class="linkish" id="clearCodes" type="button">Clear all codes</button></p>
+    <p class="lb-actions"><button class="btn" id="rank" type="button">Rank teams</button> <button class="btn btn-quiet" id="present" type="button">Show results only (for the projector)</button> <span class="lb-spacer"></span><button class="linkish" id="clearCodes" type="button">Clear all codes…</button></p>
     <div id="board"></div>
+    <div id="incomplete" class="rejected"></div>
     <div id="rejected" class="rejected"></div>
+  </div>
+</section>
 
-    <details class="key">
-      <summary>Answer key</summary>
-      <table class="lb">
-        <thead><tr><th>#</th><th>Part</th><th>Security+</th><th>Answer</th></tr></thead>
-        <tbody id="answerKey"></tbody>
-      </table>
-    </details>
+<!-- ================= Answers (own tab, so they never appear while the leaderboard is projected) ================= -->
+<section class="ipanel" id="tab-answers" hidden>
+  <div class="paper">
+    <h2>Answer key</h2>
+    <p>For the debrief. Don't open this tab while teams are still playing.</p>
+    <table class="lb key">
+      <thead><tr><th>#</th><th>Part</th><th>Security+</th><th>Answer</th></tr></thead>
+      <tbody id="answerKey"></tbody>
+    </table>
   </div>
 </section>
 

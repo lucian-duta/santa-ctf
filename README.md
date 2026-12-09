@@ -7,7 +7,7 @@ Santa flies an animated route over the North Pole. Along the way, teams find sec
 | Leg | What teams do | Then |
 |---|---|---|
 | 1. Leaving the North Pole | 5 warm-up stops: one problem each, and the question says where to look | **Firewall rush**: allow or block packets against a rule sheet, against the clock |
-| 2. Over the cities | 5 stops with two problems each: raw email headers, a 200-line log hunt, a packet capture with a decoder, password hashes | **DDoS defence**: read the traffic monitor and place defences on a budget across 4 attack waves (2 minutes to plan each one) |
+| 2. Over the cities | 5 stops with two problems each: raw email headers, a 200-line log hunt, a packet capture with a decoder, password hashes | **DDoS defence**: read the traffic monitor and place defences on a budget across 4 attack waves (1 minute to plan each one; waves 3 and 4 need two defences at once) |
 | 3. The last chimneys | 5 harder stops: SQL injection in web logs, a broken certificate, Linux privilege escalation, building firewall rules, a tampered firmware update | **Network zones** (segment the network), then the finale, **Incident response** (ransomware, six decisions in order) |
 
 Everything runs in the browser: no accounts, no installs, no database.
@@ -17,7 +17,7 @@ Everything runs in the browser: no accounts, no installs, no database.
 | Page | Who uses it |
 |---|---|
 | `index.html` | Teams: the game. |
-| `instructor.html` | You: briefing slides, the game address for the projector, the leaderboard and the answer key. Locked with your instructor PIN (only a fingerprint of it is stored in `js/pin.js`, which explains how to change it). |
+| `instructor.html` | You: briefing slides, the game address for the projector, the leaderboard and the answer key. Locked with your instructor PIN (only a fingerprint of it is stored in `js/pin.js`, which explains how to change it). The PIN keeps casual visitors out; it can't hide the answers the game itself needs, which a determined student could dig out of the game's code. |
 
 ## Running a session (one hour)
 
@@ -29,7 +29,7 @@ Everything runs in the browser: no accounts, no installs, no database.
    - Mini-games can be retried as often as teams like; the best attempt counts. Leaving a mini-game partway ends that attempt with the points earned so far.
    - Progress is saved as they go. A refresh, a closed tab or a crashed browser picks up exactly where the team left off. Refreshing never gives a retry: a mini-game interrupted by a reload ends with the points scored so far.
 4. **Call time:** teams click *Finish now* (it keeps the points from the stop they are on) and paste their score code into the class chat.
-5. **Rank:** open *Leaderboard and answers*, paste in all the chat messages and click *Rank teams*. Highest score wins, and equal scores go to the faster team.
+5. **Rank:** open *Leaderboard*, paste in all the chat messages and click *Rank teams*. Highest score wins, and equal scores go to the faster team.
    - Every code carries a part-by-part breakdown. Codes that were edited, or claim numbers the game cannot produce, are listed under "Not counted" with the reason.
    - Codes that are possible but odd (finished faster than humanly possible, finished on another day, or from a computer whose saved game was edited) are ranked but marked **⚠ check**, with the reason below the table. Ask that team to show you their finish screen.
    - Rows marked ⚑ share a team name with another row: two teams picked the same name, or one team started over.
@@ -56,6 +56,15 @@ If anything ever goes wrong inside a stop or mini-game, the team sees "Something
 **5,850 points maximum.**
 
 Answers are deliberately not in this README, because the repository is public. They are in the instructor page's answer key.
+
+## Instructor run sheet
+
+- Open the instructor page from the **GitHub Pages address**, not from your own computer's address: otherwise the Go slide shows a red warning and an address students can't use. Unlock once with your PIN and keep that tab: a new tab asks again.
+- A 1920×1080 projector is best. Slides also fit 1280×720.
+- Clicker: Page Down and the arrow keys always work. On the practice slide, after the class has clicked, use Page Down (or click "Got it") to move on.
+- Tell students: **Skip** gives a stop or mini-game 0, even points already scored in it. To come back later, click another marker on the route instead.
+- Collecting codes: paste the chat into the *Leaderboard* box; the board updates as you paste. Before announcing, read the yellow "Worth a look" box and "Not counted", and ask flagged teams to show their finish screen. "Two different codes for this one run" means one was edited.
+- Projecting the results: click **Show results only**. The answers are on their own *Answers* tab: open it only for the debrief.
 
 ## Rehearsal checklist (do this before every session)
 

@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { encodeScore } from '../../js/scorecode.js';
 import { watchErrors } from './helpers.js';
-import { PIN_HASH } from '../../js/pin.js';
+import { pbkdf2Sync } from 'node:crypto';
 import { run } from '../fixtures.js';
 
 test.describe('locked', () => {
@@ -17,10 +17,28 @@ test.describe('locked', () => {
   });
 });
 
-// Every other test starts unlocked, the way a reload in an unlocked tab does (the real PIN is not in the repo).
+// Every other test starts unlocked, the way a reload in an unlocked tab does. The real PIN is not in the repo, so these
+// tests serve pin.js with the fingerprint of a made-up PIN and unlock with that.
+test.use({ serviceWorkers: 'block' });   // the stand-in pin.js must not be bypassed by the offline copy (tested in offline.spec)
+const TEST_PIN = '123456';
+const TEST_HASH = pbkdf2Sync(TEST_PIN, 'santa-ctf-instructor', 300000, 32, 'sha256').toString('hex');
 test.beforeEach(async ({ page }, info) => {
   if (info.titlePath.includes('locked')) return;
-  await page.addInitScript((h) => sessionStorage.setItem('santa-instructor-unlock', h), PIN_HASH);
+  await page.route('**/js/pin.js', async (route) => {
+    const body = (await (await route.fetch()).text()).replace(/PIN_HASH = '[0-9a-f]+'/, `PIN_HASH = '${TEST_HASH}'`);
+    await route.fulfill({ body, contentType: 'text/javascript' });
+  });
+  await page.addInitScript((pin) => sessionStorage.setItem('santa-instructor-unlock', pin), TEST_PIN);
+});
+
+test.describe('locked', () => {
+  test('the public fingerprint alone does not unlock the page', async ({ page }) => {
+    const { PIN_HASH } = await import('../../js/pin.js');
+    await page.addInitScript((h) => sessionStorage.setItem('santa-instructor-unlock', h), PIN_HASH);
+    await page.goto('/instructor.html');
+    await expect(page.locator('#pinGate')).toBeVisible();
+    await expect(page.locator('.itabs')).toBeHidden();
+  });
 });
 
 test('briefing: 9 slides by keyboard and click, practice stop works without points', async ({ page }) => {
@@ -65,7 +83,8 @@ test('leaderboard ranks, escapes names, and rejects edited codes; answer key cov
   await expect(page.locator('#board img')).toHaveCount(0);
   await expect(page.locator('#rejected')).toContainText('Grinches');
   expect(dialog).toBe(false);
-  await page.locator('details.key summary').click();
+  await expect(page.locator('#answerKey')).toBeHidden();                 // answers are never on the leaderboard tab
+  await page.locator('.itabs [data-tab="answers"]').click();
   await expect(page.locator('#answerKey tr')).toHaveCount(19);
   await expect(page.locator('#answerKey')).toContainText('mini-game');
 });
@@ -94,6 +113,7 @@ test('pasted codes and the slide survive a reload; Space after clicking Back sti
   await page.locator('#rank').click();
   await page.reload();
   await expect(page.locator('#board tbody tr')).toHaveCount(1);
+  page.once('dialog', (d) => d.accept());
   await page.locator('#clearCodes').click();
   await page.reload();
   await expect(page.locator('#board tbody tr')).toHaveCount(0);
@@ -111,4 +131,18 @@ test('a forged code is rejected with the reason, and a too-fast run is flagged f
   await expect(page.locator('#rejected')).toContainText('149 points');
   await expect(page.locator('#board .lb-warn')).toHaveCount(1);
   await expect(page.locator('.lb-checks')).toContainText('Speedy');
+});
+
+test('the projector view shows only the ranking; codes pasted later are ranked straight away', async ({ page }) => {
+  await page.goto('/instructor.html');
+  await page.locator('.itabs [data-tab="board"]').click();
+  await page.fill('#codes', encodeScore(run({ t: 'Elves', p: 1200, e: 2000 })));
+  await page.locator('#rank').click();
+  await page.locator('#codes').evaluate((el, c) => { el.value += `\n${c}`; el.dispatchEvent(new Event('input')); }, encodeScore(run({ t: 'Reindeer', p: 900, e: 2000 })));
+  await expect(page.locator('#board tbody tr')).toHaveCount(2);           // no second click on Rank needed
+  await page.locator('#present').click();
+  await expect(page.locator('#codes')).toBeHidden();
+  await expect(page.locator('#board tbody tr')).toHaveCount(2);
+  await page.locator('#present').click();
+  await expect(page.locator('#codes')).toBeVisible();
 });

@@ -61,7 +61,7 @@ export function renderStop(container, stop, opts = {}) {
     p.className = 'pop' + (bad ? ' bad' : '');
     p.textContent = text;
     p.style.left = `${r.left - a.left + art.scrollLeft + r.width / 2}px`;
-    p.style.top = `${r.top - a.top + art.scrollTop}px`;
+    p.style.top = `${r.top - a.top + art.scrollTop - 26}px`;   // above it, so the text just found stays readable
     art.appendChild(p);
     setTimeout(() => p.remove(), 1200);
   }
@@ -84,7 +84,7 @@ export function renderStop(container, stop, opts = {}) {
     const hb = $('.hint-btn');
     if (hb) {
       const left = stop.hints.length - run.hintsUsed();
-      hb.textContent = left ? `Hint (−25%)${stop.hints.length > 1 ? `, ${left} left` : ''}` : 'No hints left';
+      hb.textContent = left ? `Hint${scored ? ' (−25%)' : ''}${stop.hints.length > 1 ? `, ${left} left` : ''}` : 'No hints left';
       hb.disabled = !run.canHint();
     }
     $('.hint-list').innerHTML = run.hintTexts().map((h) => `<li>${esc(h)}</li>`).join('');
@@ -145,7 +145,14 @@ export function renderStop(container, stop, opts = {}) {
       pop(target, `+${gained}`);
     }
     changed();
-    if (run.phase === 'fix') fixEl.querySelector('h3')?.focus({ preventScroll: true });
+    if (run.phase === 'fix') showFix();
+  }
+
+  // Bring the whole fix question into view (on short screens the last option would sit below the fold).
+  function showFix() {
+    fixEl.querySelector('h3')?.focus({ preventScroll: true });
+    const opts = fixEl.querySelectorAll('.opt');
+    opts[opts.length - 1]?.scrollIntoView({ block: 'nearest', behavior: reduced() ? 'auto' : 'smooth' });
   }
 
   // Make sure a found or revealed problem is on screen: clear a filter that hides it, scroll it into view.
@@ -202,7 +209,7 @@ export function renderStop(container, stop, opts = {}) {
       pop(target, `+${gained}`);
     }
     changed();
-    if (run.phase === 'fix') fixEl.querySelector('h3')?.focus({ preventScroll: true });
+    if (run.phase === 'fix') showFix();
   });
 
   fixEl.addEventListener('click', (e) => {
@@ -238,7 +245,8 @@ export function renderStop(container, stop, opts = {}) {
   draw();
   // Coming back to a stop (refresh, or a jump back): say where things stand.
   if (scored && run.phase === 'find' && run.wrongCount() > 0) say(`Finding the next one now scores ${net([100, 70, 50][run.wrongCount()] ?? 30)}.`, '');
-  if (run.phase === 'fix') say('Now, how do you fix it?', 'good');
+  if (run.phase === 'fix') { say('Now, how do you fix it?', 'good'); requestAnimationFrame(showFix); }
+  if (run.phase === 'done') requestAnimationFrame(() => learnEl.querySelector('.next')?.scrollIntoView({ block: 'nearest' }));
   if (run.phase === 'done') say(run.fixResult() ? 'Fixed!' : 'The right fix is highlighted.', run.fixResult() ? 'good' : 'bad');
   return run;
 }
