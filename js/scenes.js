@@ -291,7 +291,7 @@ export const SCENES = [
     prompt: 'The gift-list server has been hit. Click the sign of what attacked it.',
     art: `<div class="sc-desk">
       <div class="sc-desk-banner" ${D}>Merry Christmas from IT</div>
-      <div class="sc-icons"><span ${D}>🗑️<br>Bin</span><span ${D}>🖨️<br>Printer</span></div>
+      <div class="sc-icons"><span ${D}><em>🗑️</em>Bin</span><span ${D}><em>🖨️</em>Printer</span></div>
       <div class="sc-ransom" ${C}><b>YOUR GIFT LISTS ARE ENCRYPTED</b><br>Pay 50 BTC within 24 hours or Christmas is cancelled.<br><span class="sc-mono">Wallet: 1KrAmPuS…</span></div>
       <div class="sc-clock" ${D}>23:58</div>
     </div>`,

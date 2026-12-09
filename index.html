@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Santa's Security Flight</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%230b1e33'/%3E%3Cpath d='M8 20h16l-3 4H10z' fill='%23d6303a'/%3E%3Ccircle cx='23' cy='9' r='3' fill='%23ffc65c'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="sky"></div>
+<div class="stage-dim" id="stageDim"></div>
+
+<header class="hud" id="hud" hidden>
+  <div class="hud-team" id="hudTeam"></div>
+  <div class="hud-stat">Score <b id="hudScore">0</b></div>
+  <div class="hud-stat">Time <b id="hudClock">00:00</b></div>
+  <button class="linkish" id="finishNow" type="button">Finish now</button>
+</header>
+<nav class="route" id="route" aria-label="Route" hidden><ol></ol></nav>
+
+<main class="screen" id="register" hidden>
+  <div class="intro">
+    <h1>Santa's Security Flight</h1>
+    <p>Santa takes off tonight, and the Krampus Collective has been busy. At every stop on his route something is wrong. Spot it, fix it, and keep Christmas safe.</p>
+    <form class="reg" id="regForm" autocomplete="off">
+      <input id="teamName" maxlength="40" placeholder="Team name" aria-label="Team name">
+      <button class="btn" type="submit">Take off</button>
+    </form>
+    <div class="reg-msg" id="regMsg" role="alert"></div>
+  </div>
+</main>
+
+<section class="stage" id="stage" hidden></section>
+
+<main class="screen" id="finish" hidden>
+  <div class="finish">
+    <h1 id="fTitle"></h1>
+    <p class="finish-sub" id="fSub"></p>
+    <dl class="finish-stats">
+      <div><dt>Score</dt><dd><span id="fScore"></span> <small id="fScoreOf" style="font-size:15px;font-weight:500;color:var(--muted)"></small></dd></div>
+      <div><dt>Problems fixed</dt><dd id="fFixed"></dd></div>
+      <div><dt>Time</dt><dd id="fTime"></dd></div>
+    </dl>
+    <p><b>Send this score code to your instructor.</b></p>
+    <div class="code-box" id="fCode"></div>
+    <div class="finish-actions">
+      <button class="btn" id="copyCode" type="button">Copy code</button>
+      <span class="copy-msg" id="copyMsg" role="status"></span>
+    </div>
+  </div>
+</main>
+
+<div class="foot"><button class="linkish" id="startOver" type="button">Start over</button></div>
+
+<dialog id="confirm">
+  <form method="dialog">
+    <h2></h2>
+    <p></p>
+    <div class="row">
+      <button class="btn btn-quiet" value="no">Cancel</button>
+      <button class="btn yes" value="yes"></button>
+    </div>
+  </form>
+</dialog>
+
+<script type="module" src="js/game.js"></script>
+</body>
+</html>
