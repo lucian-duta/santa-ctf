@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { encodeScore, decodeScore, CODE_RE } from '../js/scorecode.js';
 
-const sample = { t: 'Élf "Squad" <b>🎅', p: 1730, n: 16, s: 14, f: 12, e: 2311, d: 1765280000000 };
+const sample = { t: 'Élf "Squad" <b>🎅', p: 1730, n: 19, s: 14, f: 3, e: 2311, d: 1765280000000, h: 2, k: 1 };
 
 test('round trip with unicode', () => {
   const r = decodeScore(encodeScore(sample));
@@ -28,3 +28,10 @@ test('garbage is format error', () => assert.equal(decodeScore('SANTA-!!!.zz').r
 
 test('zero scenes is valid', () =>
   assert.equal(decodeScore(encodeScore({ ...sample, p: 0, n: 0, s: 0, f: 0 })).ok, true));
+
+test('missing v2 keys is a format error', async () => {
+  const { sha256Hex } = await import('../js/sha256.js');
+  const json = JSON.stringify({ t: 'A', p: 1, n: 1, s: 1, f: 1, e: 1, d: 1 });
+  const b64 = Buffer.from(json).toString('base64url');
+  assert.equal(decodeScore(`SANTA-${b64}.${sha256Hex(json + '|sleighbells').slice(0, 10)}`).reason, 'format');
+});

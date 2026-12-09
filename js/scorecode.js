@@ -3,7 +3,7 @@
 import { sha256Hex } from './sha256.js';
 
 const SALT = '|sleighbells';
-const KEYS = ['t', 'p', 'n', 's', 'f', 'e', 'd'];
+const KEYS = ['t', 'p', 'n', 's', 'f', 'e', 'd', 'h', 'k'];
 export const CODE_RE = /SANTA-[A-Za-z0-9_-]+\.[0-9a-f]{10}/g;
 
 const sign = (json) => sha256Hex(json + SALT).slice(0, 10);

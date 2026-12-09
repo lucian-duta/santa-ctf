@@ -3,10 +3,10 @@ import assert from 'node:assert/strict';
 import { encodeScore } from '../js/scorecode.js';
 import { extractCodes, rankCodes } from '../js/leaderboard.js';
 
-const A = encodeScore({ t: 'Elves', p: 900, n: 16, s: 9, f: 6, e: 2000, d: 1 });
-const A2 = encodeScore({ t: ' elves ', p: 1200, n: 16, s: 12, f: 8, e: 2500, d: 2 });
-const B = encodeScore({ t: 'Reindeer', p: 1200, n: 16, s: 12, f: 8, e: 1800, d: 3 });
-const C = encodeScore({ t: 'Grinches', p: 1200, n: 16, s: 12, f: 8, e: 1800, d: 4 });
+const A = encodeScore({ t: 'Elves', p: 900, n: 16, s: 9, f: 6, e: 2000, d: 1, h: 0, k: 0 });
+const A2 = encodeScore({ t: ' elves ', p: 1200, n: 16, s: 12, f: 8, e: 2500, d: 2, h: 0, k: 0 });
+const B = encodeScore({ t: 'Reindeer', p: 1200, n: 16, s: 12, f: 8, e: 1800, d: 3, h: 0, k: 0 });
+const C = encodeScore({ t: 'Grinches', p: 1200, n: 16, s: 12, f: 8, e: 1800, d: 4, h: 0, k: 0 });
 
 test('extract from chat text with punctuation', () =>
   assert.deepEqual(extractCodes(`Team Elves: ${A}!\nfrom us -> (${B}).`), [A, B]));
@@ -24,7 +24,7 @@ test('dedupe keeps best per team, sorts by score then time', () => {
 test('exact tie shares rank', () => assert.deepEqual(rankCodes([B, C]).ranked.map((r) => r.rank), [1, 1]));
 
 test('rank after a shared rank skips', () => {
-  const D = encodeScore({ t: 'Snowmen', p: 100, n: 2, s: 1, f: 0, e: 300, d: 5 });
+  const D = encodeScore({ t: 'Snowmen', p: 100, n: 2, s: 1, f: 0, e: 300, d: 5, h: 0, k: 0 });
   assert.deepEqual(rankCodes([B, C, D]).ranked.map((r) => r.rank), [1, 1, 3]);
 });
 
