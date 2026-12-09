@@ -17,7 +17,7 @@ Everything runs in the browser: no accounts, no installs, no database.
 | Page | Who uses it |
 |---|---|
 | `index.html` | Teams: the game. |
-| `instructor.html` | You: briefing slides, the game address for the projector, the leaderboard and the answer key. |
+| `instructor.html` | You: briefing slides, the game address for the projector, the leaderboard and the answer key. Locked with your instructor PIN (only a fingerprint of it is stored in `js/pin.js`, which explains how to change it). |
 
 ## Running a session (one hour)
 
@@ -29,7 +29,11 @@ Everything runs in the browser: no accounts, no installs, no database.
    - Mini-games can be retried as often as teams like; the best attempt counts. Leaving a mini-game partway ends that attempt with the points earned so far.
    - Progress is saved as they go. A refresh, a closed tab or a crashed browser picks up exactly where the team left off. Refreshing never gives a retry: a mini-game interrupted by a reload ends with the points scored so far.
 4. **Call time:** teams click *Finish now* (it keeps the points from the stop they are on) and paste their score code into the class chat.
-5. **Rank:** open *Leaderboard and answers*, paste in all the chat messages and click *Rank teams*. Highest score wins, and equal scores go to the faster team. Codes edited after they were issued are listed under "Not counted".
+5. **Rank:** open *Leaderboard and answers*, paste in all the chat messages and click *Rank teams*. Highest score wins, and equal scores go to the faster team.
+   - Every code carries a part-by-part breakdown. Codes that were edited, or claim numbers the game cannot produce, are listed under "Not counted" with the reason.
+   - Codes that are possible but odd (finished faster than humanly possible, finished on another day, or from a computer whose saved game was edited) are ranked but marked **⚠ check**, with the reason below the table. Ask that team to show you their finish screen.
+   - Rows marked ⚑ share a team name with another row: two teams picked the same name, or one team started over.
+   - There is no server, so a determined student who reads the source could still forge a believable code. The checks make that hard; checking the top three teams' screens before announcing closes the gap.
 6. **Debrief:** the *Answer key* lists all 19 parts with their Security+ objectives and answers.
 
 To reuse a lab PC for another class, click *Start over* in the bottom corner of the game.
