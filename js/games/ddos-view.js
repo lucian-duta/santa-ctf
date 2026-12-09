@@ -13,7 +13,7 @@ export function playDdos(container, { snapshot, confirm, onEvent, onDone }) {
     introText: `<p>Santa's website is about to be flooded in <b>4 waves</b>. Before each wave, read the <b>traffic monitor</b> and place defences on the network path. Each slot holds one card, and you have <b>${DDOS.budget} sleigh-coins</b> in total.</p>
       <ul><li>A wave fully stopped: +100</li><li>Waves 3 and 4 mix two attacks at once, so they need two defences. Stopping one of the two: +50, and the server loses 20 health</li><li>A wave that gets through: the server loses 35 health (+25 if it survives)</li><li>Health 0: the site is down and the game ends</li></ul>
       <p>You get <b>1 minute to plan</b> before each wave, or click <b>Start wave now</b> when you're ready. Defences stay in place between waves; you can move or remove them (full refund). Drag a card onto a slot, or click a card and then a slot.</p>`,
-    endTitle: (r) => (r.serverDown() ? 'The website went down' : r.health() === 100 ? 'Not a single request got through' : 'The website survived'),
+    endTitle: (r) => (r.serverDown() ? 'The website went down' : r.results().length < DDOS.waves.length ? 'Attempt ended early' : r.health() === 100 ? 'Not a single request got through' : 'The website survived'),
     endLines: (r) => r.results().map((w) => `Wave ${w.wave} (${DDOS.waves[w.wave - 1].vectors.map((v) => NAMES[v]).join(' + ')}): ${w.stopped ? 'stopped' : w.blocked?.length ? 'half stopped' : 'got through'}, +${w.points}. Right defence${DDOS.waves[w.wave - 1].vectors.length > 1 ? 's' : ''}: <b>${DDOS.waves[w.wave - 1].vectors.map((v) => esc(cardFor(v).label)).join(' + ')}</b>`),
     mountPlay, spoilers: true, resumable: (r) => r.phase === 'plan',   // nothing timed while planning: a reload carries on
   });
@@ -36,13 +36,15 @@ function mountPlay(container, run, { save, finish, askSkip, attempt = 1 }) {
         </div>
       </div>
       <div class="dd-tray">${Object.entries(DDOS.cards).map(([id, c]) => `
-        <button class="dd-card" type="button" data-card="${id}"><b>${esc(c.label)}</b><span>${esc(c.text)}</span><small>Fits: ${c.slots.map((s) => esc(SLOTS.find((x) => x.id === s).label)).join(' or ')}</small><em>${c.cost} coin${c.cost > 1 ? "s" : ""}</em></button>`).join('')}</div>
+        <button class="dd-card" type="button" data-card="${id}" title="${esc(c.text)}"><b>${esc(c.label)}</b><span>${esc(c.text)}</span><small>Fits: ${c.slots.map((s) => esc(SLOTS.find((x) => x.id === s).label)).join(' or ')}</small><em>${c.cost} coin${c.cost > 1 ? "s" : ""}</em></button>`).join('')}</div>
     </div>`;
   const $ = (s) => container.querySelector(s);
   const root = $('.mg-dd'), canvas = $('.dd-canvas'), ctx = canvas.getContext('2d');
-  let alive = true, last = performance.now(), parts = [], lastPhase = run.phase, lastWave = run.wave();
+  let alive = true, last = performance.now(), parts = [], lastPhase = run.phase, lastWave = run.wave(), lastSave = 0;
 
   let shownKey = '';
+  // On small screens the monitor scrolls: say so, until they've scrolled to the end, so the key clue isn't missed.
+  const moreCue = () => { const m = $('.dd-monitor'); if (m) m.classList.toggle('more', m.scrollTop + m.clientHeight < m.scrollHeight - 6); };
   function draw() {
     const plan = run.phase === 'plan', w = run.monitor(), slots = run.slots();
     // Rebuild markup only when something changed, so buttons are never swapped out under the pointer.
@@ -57,7 +59,8 @@ function mountPlay(container, run, { save, finish, askSkip, attempt = 1 }) {
         : prev.blocked?.length ? `half stopped (+${prev.points}). The ${prev.missed.map((v) => NAMES[v]).join(' and ')} got through.` : 'got through. The server lost 35 health.'}</p>` : '';
       $('.dd-monitor').innerHTML = `${lastLine}
         ${plan ? '<div class="dd-planrow"><p class="dd-plan">Wave starts in <b class="dd-count"></b></p><button class="btn btn-small-cta dd-go" type="button">Start wave now</button></div>' : `<p class="dd-plan">${run.waveStopped() ? 'Your defences are holding.' : run.blocked().length ? 'Part of the attack is getting through!' : 'Attack traffic is reaching the server!'}</p>`}
-        <h4>Traffic monitor: ${esc(w.name)}</h4><ul>${w.monitor.map((m, i) => (i === 0 && w.vectors.length > 1 ? `<li class="dd-multi">${esc(m)}</li>` : `<li>${esc(m)}</li>`)).join('')}</ul>`;
+        <h4>Traffic monitor: ${esc(w.name)}</h4><ul>${w.monitor.map((m, i) => (i === 0 && w.vectors.length > 1 ? `<li class="dd-multi">${esc(m)}</li>` : `<li>${esc(m)}</li>`)).join('')}</ul><p class="dd-more" aria-hidden="true">↓ More below</p>`;
+      requestAnimationFrame(moreCue);
       for (const sl of SLOTS) {
         const card = slots[sl.id], el = container.querySelector(`.dd-slot[data-slot="${sl.id}"] .dd-slot-card`);
         el.innerHTML = card ? `<span>${esc(DDOS.cards[card].label)}</span>${plan ? `<button type="button" class="btn-small dd-rm" data-rm="${sl.id}" aria-label="Remove">✕</button>` : ''}` : '<span class="dd-empty">Empty</span>';
@@ -154,13 +157,15 @@ function mountPlay(container, run, { save, finish, askSkip, attempt = 1 }) {
     if (run.phase !== lastPhase || run.wave() !== lastWave) {   // a wave started or resolved: bank it
       lastPhase = run.phase; lastWave = run.wave();
       save();
-    }
+    } else if (run.phase === 'plan' && now - lastSave > 2000) { lastSave = now; save(); }   // keep the countdown, so a reload can't refill it
     particles(dt);
     draw();
     if (run.isDone()) { alive = false; setTimeout(() => finish(), reduced() ? 200 : 1200); return; }
     requestAnimationFrame(frame);
   }
 
+  $('.dd-monitor').addEventListener('scroll', moreCue);
+  addEventListener('resize', moreCue);
   pickPlace(root, {
     sources: '.dd-card', targets: '.dd-slot',
     onPlace: (card, slot) => {

@@ -79,3 +79,35 @@ test('leaving network zones keeps its progress and asks nothing; coming back car
   await expect(page.locator('.mg-zn')).toBeVisible();
   await expect(page.locator(`.zn-zone[data-zone="${d.zone}"] .zn-dev[data-dev="${d.id}"]`)).toHaveCount(1);
 });
+
+test('points in a part the team jumped away from stay in the score and count at Finish now', async ({ page }) => {
+  await start(page, 'Jumpers');
+  await waitForStop(page, 's01');
+  await clickHot(page, '[data-hot="p"]');
+  expect(await hud(page)).toBe(100);
+  await dot(page, 2).click();
+  await waitForStop(page, 's03');
+  expect(await hud(page)).toBe(100);                               // the score at the top doesn't drop
+  await page.locator('#finishNow').click();
+  await page.locator('#confirm .yes').click();
+  await expect(page.locator('#fScore')).toHaveText('100');
+  expect((await saved(page)).results.find((r) => r.id === 's01')).toMatchObject({ points: 100 });
+});
+
+test('the game open in two tabs: the older tab picks up the newer progress instead of overwriting it', async ({ page, context }) => {
+  await start(page, 'Two Tabs');
+  await waitForStop(page, 's01');
+  const other = await context.newPage();
+  await other.emulateMedia({ reducedMotion: 'reduce' });
+  await other.goto('/');
+  await waitForStop(other, 's01');
+  await solveStop(page, 's01');                                   // tab A moves on
+  await waitForStop(page, 's02');
+  await waitForStop(other, 's02');                                // tab B reloaded onto A's progress
+  expect(await hud(other)).toBe(150);
+  await clickHot(other, '[data-hot="decoy"]');                    // acting in B doesn't wipe A's result…
+  await page.waitForLoadState();                                  // …and A, in turn, reloads onto B's progress
+  await waitForStop(page, 's02');
+  expect((await saved(other)).results.find((r) => r.id === 's01')).toMatchObject({ points: 150 });
+  expect(await hud(page)).toBe(150);
+});

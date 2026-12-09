@@ -305,3 +305,13 @@ test('IR: a click on an option a moment after Next step is ignored (double-click
   await page.locator('.ir-opt').first().click();             // a deliberate click still works
   await expect(page.locator('.ir-next')).toHaveCount(1);
 });
+
+test('Firewall rush: a triple-click on Start does not decide a packet', async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 640 });
+  await startAt(page, 5, 'Test Crew', { clock: true });
+  await page.clock.runFor(16_000);
+  await page.locator('.mg-intro .mg-start').click({ clickCount: 3 });
+  await page.clock.runFor(7000);
+  await expect(page.locator('.pk[data-stamp]')).toHaveCount(0);
+  expect(Object.values((await saved(page)).pendings.fw.run.out).filter((o) => o.decided)).toHaveLength(0);   // reaching the wall undecided is fine
+});

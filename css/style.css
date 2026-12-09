@@ -659,3 +659,6 @@ body.presenting .lb-actions > :not(#present) { display: none; }
 /* DDoS: where each card fits, and which slots a picked card can't go in */
 .dd-card small { font: 600 11.5px var(--sans); color: var(--muted); }
 .placing .dd-slot.cant { opacity: .4; box-shadow: none; cursor: not-allowed; }
+.dd-more { display: none; position: sticky; bottom: -16px; margin: 0 -18px -16px; padding: 6px 18px 8px; background: linear-gradient(transparent, #0f2236 40%); color: #ffd27a; font: 700 13px var(--sans); text-align: center; }
+.dd-monitor.more .dd-more { display: block; }
+@media (max-width: 1100px) and (max-height: 700px) { .dd-card span { display: none; } }   /* tiny screens: the traffic clue matters most; descriptions show on hover */

@@ -112,3 +112,14 @@ test('monkey: random play stays in range and can always finish', () => {
     assert.ok(r.isDone(), 'could not finish');
   }
 });
+
+test('"Check again" without moving a flagged device does not use up the second chance (survives a reload too)', () => {
+  const r = createZonesRun(ZONES); r.start();
+  placeAll(r, { printer: 'guest' });
+  r.check();
+  const again = createZonesRun(ZONES, r.snapshot());             // a reload in between
+  assert.deepEqual(again.check(), { unchanged: true });
+  assert.equal(again.part(), 1);
+  again.place('printer', 'staff');
+  assert.equal(again.check().points, 10);
+});

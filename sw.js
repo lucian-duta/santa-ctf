@@ -14,6 +14,7 @@ const PRECACHE = [
   './js/instructor.js',
   './js/leaderboard.js',
   './js/panels.js',
+  './js/pending.js',
   './js/pin.js',
   './js/route.js',
   './js/scorecode.js',

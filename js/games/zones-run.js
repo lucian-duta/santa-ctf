@@ -61,10 +61,13 @@ export function createZonesRun(config = ZONES, snapshot = null) {
         const points = (config.devices.length - wrong.length) * PLACE_RIGHT;
         s.score += points;
         s.flagged = wrong;
+        s.flaggedAt = Object.fromEntries(wrong.map((id) => [id, s.placed[id]]));   // where they were when flagged
         s.checks = 1;
         if (!wrong.length) s.part = 2;
         return { right: config.devices.length - wrong.length, wrong, points };
       }
+      // Nothing flagged has moved: don't spend the second chance on a stray click (or a second teammate's click).
+      if (s.flaggedAt && s.flagged.every((id) => s.placed[id] === s.flaggedAt[id])) return { unchanged: true };
       const fixed = s.flagged.filter((id) => s.placed[id] === zoneOf(id));
       const points = fixed.length * PLACE_FIXED;
       s.score += points;

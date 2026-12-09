@@ -247,6 +247,7 @@ export function renderStop(container, stop, opts = {}) {
   draw();
   // Coming back to a stop (refresh, or a jump back): say where things stand.
   if (scored && run.phase === 'find' && run.wrongCount() > 0) say(`Finding the next one now scores ${net([100, 70, 50][run.wrongCount()] ?? 30)}.`, '');
+  if (run.phase === 'gate') say('Good catch. One more question about it:', 'good');
   if (run.phase === 'fix') { say('Now, how do you fix it?', 'good'); requestAnimationFrame(showFix); }
   if (run.phase === 'done') requestAnimationFrame(() => learnEl.querySelector('.next')?.scrollIntoView({ block: 'nearest' }));
   if (run.phase === 'done') say(run.fixResult() ? 'Fixed!' : 'The right fix is highlighted.', run.fixResult() ? 'good' : 'bad');

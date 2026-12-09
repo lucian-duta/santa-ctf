@@ -26,7 +26,8 @@ function mountPlay(container, run, { save, finish, askSkip, attempt = 1 }) {
     </div>`;
   const $ = (s) => container.querySelector(s);
   const body = $('.zn-body');
-  let msg = '';
+  let msg = run.part() === 1 && run.flaggedIds().length   // after a reload, say again what to do
+    ? `The ${run.flaggedIds().length === 1 ? 'device' : `${run.flaggedIds().length} devices`} flagged in red ${run.flaggedIds().length === 1 ? 'is' : 'are'} in the wrong zone: move ${run.flaggedIds().length === 1 ? 'it' : 'them'} and check again.` : '';
 
   // Before the first check nothing is locked; after it, only the flagged (wrong) devices can still move.
   const devCard = (d) => {
@@ -91,6 +92,7 @@ function mountPlay(container, run, { save, finish, askSkip, attempt = 1 }) {
     if (run.part() === 1) {
       const res = run.check();
       if (!res) return;
+      if (res.unchanged) { msg = 'Move the devices flagged in red to the right zone first, then check again.'; draw(); return; }
       msg = res.wrong.length && run.part() === 1
         ? `${res.right} right (+${res.points}). ${res.wrong.length === 1 ? 'The device flagged in red is' : `The ${res.wrong.length} devices flagged in red are`} in the wrong zone: move ${res.wrong.length === 1 ? 'it' : 'them'} and check again.`
         : `Placement done (+${res.points}).${res.wrong.length ? ` Still wrong: ${res.wrong.map((id) => { const d = ZONES.devices.find((x) => x.id === id); return `${d.label} belongs in ${ZONES.zones.find((z) => z.id === d.zone).label}`; }).join('; ')}.` : ''} Now decide the connections.`;

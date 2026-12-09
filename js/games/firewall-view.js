@@ -1,6 +1,6 @@
 // Mini-game 1 view: rule sheet on the left, a lane where packets slide toward the firewall, Allow / Block below.
 import { createFirewallRun, FIREWALL, MAX_POINTS } from './firewall-run.js';
-import { runGame, esc, reduced, once } from './common.js';
+import { runGame, esc, reduced, once, secondClick } from './common.js';
 
 const label = (p) => `<b>${p.proto} ${p.port}</b><span>${p.src} → ${p.dst}</span>`;
 const ruleSheet = () => `<aside class="fw-rules"><h4>Rule sheet (first match wins)</h4><ol>${FIREWALL.rules.map((r) => `<li class="${r.action}">${esc(r.text)}</li>`).join('')}</ol></aside>`;
@@ -121,7 +121,7 @@ function mountPlay(container, run, { save, finish, askSkip, attempt = 1 }) {
   for (const [sel, choice] of [['.fw-allow', 'allow'], ['.fw-block', 'block']]) {
     const b = $(sel);
     b.addEventListener('mousedown', (e) => e.preventDefault());
-    b.addEventListener('click', () => { decide(choice); b.blur(); });
+    b.addEventListener('click', (e) => { if (!secondClick(e)) decide(choice); b.blur(); });   // a double/triple click on Start must not land here
   }
   $('.mg-skip').addEventListener('click', askSkip);
   draw();

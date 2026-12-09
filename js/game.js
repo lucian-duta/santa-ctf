@@ -8,6 +8,7 @@ import { createSky } from './sky.js';
 import { renderStop } from './stop-view.js';
 import { GAMES } from './games/index.js';
 import { GAME_INFO } from './games/info.js';
+import { pendingResult } from './pending.js';
 
 const $ = (s) => document.querySelector(s);
 const state = createState();
@@ -36,12 +37,17 @@ function confirmBox(title, text, yes) {
 
 const banked = () => { try { return current?.run?.banked?.() ?? 0; } catch { return 0; } };
 const hintsOf = (run) => { try { return run?.hintsUsed?.() ?? 0; } catch { return 0; } };
+// Points banked in parts the team started and then jumped away from (saved as they went), not counting the part on screen.
+const awayParts = () => Object.entries(state.data.pendings)
+  .filter(([id]) => id !== current?.id && !state.isPartDone(id))
+  .map(([id, snap]) => ({ id, ...(pendingResult(id, snap) ?? { points: 0, hints: 0, skipped: false }) }));
+const awayPoints = () => awayParts().reduce((a, p) => a + (p.skipped ? 0 : p.points), 0);
 
 function hud() {
   $('#hud').hidden = !state.data.team;
   $('#route').hidden = !state.data.team;
   $('#hudTeam').textContent = state.data.team ?? '';
-  $('#hudScore').textContent = (state.score() + (state.isFinished() ? 0 : banked())).toLocaleString('en-GB');
+  $('#hudScore').textContent = (state.score() + (state.isFinished() ? 0 : banked() + awayPoints())).toLocaleString('en-GB');
   $('#hudClock').textContent = fmt(Math.max(0, state.elapsedSeconds()));
   $('#finishNow').hidden = state.isFinished();
   $('#route').hidden = !state.data.team || state.isFinished();
@@ -196,6 +202,8 @@ async function finish() {
     cutShort = !skipped && !(current.run.isDone?.() ?? current.run.phase === 'done');
     state.recordPart(current.id, { points: skipped ? 0 : banked(), skipped, hints: hintsOf(current.run) });
   }
+  // Parts the team jumped away from keep what they banked, as the score at the top showed.
+  for (const p of awayParts()) if (p.points > 0) { state.recordPart(p.id, { points: p.points, hints: p.hints }); cutShort = true; }
   current = null;
   const code = state.finish();
   closeStage();
@@ -219,8 +227,10 @@ async function finish() {
 $('#route ol').innerHTML = ROUTE.map((p, i) => `<li><button type="button" data-i="${i}"></button></li>`).join('');
 $('#route ol').addEventListener('click', (e) => { const b = e.target.closest('button[data-i]'); if (b) onRouteClick(Number(b.dataset.i)); });
 
+let flying = false;   // fast repeated Enter must start the route only once
 $('#regForm').addEventListener('submit', (e) => {
   e.preventDefault();
+  if (flying) return;
   try {
     state.register($('#teamName').value);
   } catch {
@@ -228,10 +238,14 @@ $('#regForm').addEventListener('submit', (e) => {
     $('#teamName').focus();
     return;
   }
+  flying = true;
   $('#register').hidden = true;
   hud();
   playRoute();
 });
+
+// The game open in two tabs: when the other tab saves, take its progress (reload) instead of overwriting it later.
+addEventListener('storage', (e) => { if (e.key === 'santa-flight-v2' && !ending) location.reload(); });
 
 $('#finishNow').addEventListener('click', async () => {
   if (await confirmBox('Finish now?', 'Santa will land and you will get your score code. Points from the stop or game you are on are kept. You cannot continue after this.', 'Finish and get code')) finish();
