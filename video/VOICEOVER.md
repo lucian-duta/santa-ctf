@@ -3,6 +3,20 @@
 Record **one file per scene**, named exactly as shown (`s01.mp3` … `s11.mp3`), and put them in `video/public/voiceover/`.
 Each scene in the video stretches or shrinks to fit your recording, so read at a natural pace. There is no need to hit a time.
 
+## Using ElevenLabs (one paste, one file)
+
+1. Run `node record/voiceover.mjs script` (already done once). It writes **`VOICEOVER-elevenlabs.txt`**: the whole script with a
+   `<break time="3.0s" />` pause between scenes.
+2. Paste the whole file into ElevenLabs Text to Speech. Use a model that supports break tags (**Eleven Multilingual v2**, Flash or
+   Turbo; v3 does not read them). Download the MP3.
+3. Run `node record/voiceover.mjs split ~/Downloads/<your-file>.mp3`. It cuts the recording at the 10 longest pauses into
+   `public/voiceover/s01.mp3` … `s11.mp3`.
+4. Play a couple of the files to check each starts with the right words, then re-render.
+
+If you change any scene text below, run step 1 again so the paste file matches.
+
+## Recording yourself
+
 Tips:
 
 - A quiet room and a phone held 20–30 cm away is fine. Leave half a second of silence at each end.
