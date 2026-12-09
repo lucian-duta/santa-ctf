@@ -95,3 +95,13 @@ export async function playFirewall(page, decide, { stopAfter = Infinity } = {}) 
   await page.locator('.mg-end').waitFor();
   return n;
 }
+
+// DDoS: place a card by clicking it, then the slot.
+export async function ddPlace(page, card, slot) {
+  await page.locator(`.dd-card[data-card="${card}"]`).click();
+  await page.locator(`.dd-slot[data-slot="${slot}"]`).click();
+}
+export async function ddWave(page) {
+  await page.locator('.dd-go').click();
+  await page.clock.runFor(26_000);
+}

@@ -1,3 +1,4 @@
+import { playDdos } from './ddos-view.js';
 import { playFirewall } from './firewall-view.js';
 import { renderRules } from '../stops/rules-view.js';
 // Mini-games by route id. Parts not built yet use a placeholder that records a skip, so the route always completes.
@@ -8,4 +9,4 @@ function placeholder(container, { onDone }) {
   return run;
 }
 
-export const GAMES = { placeholder, fw: playFirewall, ddos: placeholder, zones: placeholder, ir: placeholder, rulesStop: renderRules };
+export const GAMES = { placeholder, fw: playFirewall, ddos: playDdos, zones: placeholder, ir: placeholder, rulesStop: renderRules };
