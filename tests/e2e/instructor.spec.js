@@ -1,0 +1,50 @@
+import { test, expect } from '@playwright/test';
+import { encodeScore } from '../../js/scorecode.js';
+import { watchErrors } from './helpers.js';
+
+test('briefing: 9 slides by keyboard and click, practice stop works without points', async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.goto('/instructor.html');
+  await expect(page.locator('#slideCount')).toHaveText('1 / 9');
+  for (let i = 2; i <= 4; i++) { await page.keyboard.press('ArrowRight'); await expect(page.locator('#slideCount')).toHaveText(`${i} / 9`); }
+  await page.locator('#nextSlide').click();
+  await expect(page.locator('#slideCount')).toHaveText('5 / 9');
+  await expect(page.locator('#routeLegs li')).toHaveCount(3);
+  await expect(page.locator('#routeLegs i.game')).toHaveCount(4);
+  await page.keyboard.press('ArrowRight');
+  await expect(page.locator('#domainList li')).toHaveCount(5);
+  await page.keyboard.press('ArrowRight');
+  await expect(page.locator('#slideCount')).toHaveText('7 / 9');
+  await page.locator('#practiceStage [data-hot="p"]').click();
+  await expect(page.locator('#practiceStage .stop-status')).not.toContainText('+');
+  await page.locator('#practiceStage .opt[data-i="1"]').click();
+  await page.locator('#practiceStage .next').click();
+  await expect(page.locator('#slideCount')).toHaveText('8 / 9');
+  await page.keyboard.press('ArrowRight');
+  await expect(page.locator('.slide-go .url')).toHaveText('127.0.0.1:8123');
+  expect(errors).toEqual([]);
+});
+
+test('leaderboard ranks, escapes names, and rejects edited codes; answer key covers 19 parts', async ({ page }) => {
+  await page.goto('/instructor.html');
+  await page.locator('.itabs [data-tab="board"]').click();
+  const a = encodeScore({ t: 'Elves', p: 4200, n: 19, s: 17, f: 4, e: 2300, d: 1, h: 3, k: 1 });
+  const b = encodeScore({ t: '<img src=x onerror=alert(1)>', p: 3100, n: 14, s: 12, f: 2, e: 2400, d: 2, h: 6, k: 2 });
+  const bad = encodeScore({ t: 'Grinches', p: 5850, n: 19, s: 19, f: 4, e: 60, d: 3, h: 0, k: 0 }).split('.')[0] + '.' + a.split('.')[1];
+  let dialog = false;
+  page.on('dialog', async (d) => { dialog = true; await d.dismiss(); });
+  await page.fill('#codes', `team 1: ${a}\n${b} !!\n${bad}`);
+  await page.locator('#rank').click();
+  const rows = page.locator('#board tbody tr');
+  await expect(rows).toHaveCount(2);
+  await expect(rows.nth(0)).toContainText('Elves');
+  await expect(rows.nth(0)).toContainText('4,200 / 5,850');
+  await expect(rows.nth(0)).toContainText('19 / 19');
+  await expect(rows.nth(1)).toContainText('<img src=x onerror=alert(1)>');
+  await expect(page.locator('#board img')).toHaveCount(0);
+  await expect(page.locator('#rejected')).toContainText('Grinches');
+  expect(dialog).toBe(false);
+  await page.locator('details.key summary').click();
+  await expect(page.locator('#answerKey tr')).toHaveCount(19);
+  await expect(page.locator('#answerKey')).toContainText('mini-game');
+});

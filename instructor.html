@@ -37,21 +37,27 @@
       <ol class="steps">
         <li>One computer per team. Open the game address on the screen.</li>
         <li>Type your team name and click <b>Take off</b>. Your clock starts.</li>
-        <li>At each stop, <b>click the problem</b> in the picture.</li>
-        <li><b>Pick the fix</b>, then read why it matters and fly on.</li>
+        <li>At each stop, <b>find every problem</b> in the picture, then <b>pick the fix</b>.</li>
+        <li>Stuck? A <b>hint</b> costs 25% of that stop. <b>Skip</b> gives 0 and you can't come back.</li>
       </ol>
     </article>
 
     <article class="slide">
       <h2>Scoring</h2>
       <table class="points">
-        <tr><td>Spot it first time</td><td>100</td></tr>
-        <tr><td>After one wrong click</td><td>70</td></tr>
-        <tr><td>After two wrong clicks</td><td>50</td></tr>
-        <tr><td>Three wrong clicks: it's shown to you</td><td>30</td></tr>
-        <tr><td>Right fix (one try)</td><td>+50</td></tr>
+        <tr><td>Each problem found first time</td><td>100</td></tr>
+        <tr><td>After one / two wrong clicks</td><td>70 / 50</td></tr>
+        <tr><td>Shown to you after too many wrong clicks</td><td>30</td></tr>
+        <tr><td>Right fix (one try)</td><td>+50 to +100</td></tr>
+        <tr><td>Four mini-games</td><td>300 to 500</td></tr>
       </table>
-      <p>16 stops, 2,400 points to win. Equal scores go to the faster team. <b>Finish now</b> gives you your score code at any time.</p>
+      <p>5,850 points in all. Equal scores go to the faster team. <b>Finish now</b> gives you your code at any time.</p>
+    </article>
+
+    <article class="slide slide-route">
+      <h2>Tonight's route</h2>
+      <ol class="route-legs" id="routeLegs"></ol>
+      <p>It gets harder as you go. Most teams won't finish everything, and that's fine: it's about points.</p>
     </article>
 
     <article class="slide">
@@ -111,7 +117,7 @@
     <details class="key">
       <summary>Answer key</summary>
       <table class="lb">
-        <thead><tr><th>Stop</th><th>Scene</th><th>Security+</th><th>Answer</th></tr></thead>
+        <thead><tr><th>#</th><th>Part</th><th>Security+</th><th>Answer</th></tr></thead>
         <tbody id="answerKey"></tbody>
       </table>
     </details>

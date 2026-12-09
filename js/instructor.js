@@ -1,8 +1,11 @@
 // Instructor page: briefing slides (with a live practice scene), projector URL, leaderboard and answer key.
 import { STOPS, PRACTICE } from './stops/index.js';
+import { GAME_INFO } from './games/info.js';
+import { ROUTE, LEGS } from './route.js';
 import { renderStop } from './stop-view.js';
 
-const SCENES = Object.values(STOPS);
+// Every part of the route with its title and Security+ mapping, in route order.
+const PARTS = ROUTE.map((p) => ({ ...p, ...(p.type === 'stop' ? STOPS[p.id] : GAME_INFO[p.id]) }));
 import { extractCodes, rankCodes } from './leaderboard.js';
 import { MAX_SCORE } from './scoring.js';
 
@@ -36,9 +39,15 @@ async function boot() {
 
   // ---------- briefing ----------
   const byDomain = {};
-  for (const s of SCENES) (byDomain[s.domain] ??= { name: s.domainName, items: [] }).items.push(s.title);
+  for (const p of PARTS) (byDomain[p.domain] ??= { name: p.domainName, items: [] }).items.push(p.title);
   $('#domainList').innerHTML = Object.entries(byDomain).sort().map(([d, v]) =>
     `<li><b>Domain ${d}: ${escapeHtml(v.name)}</b><span>${v.items.map(escapeHtml).join(', ')}</span></li>`).join('');
+  $('#routeLegs').innerHTML = LEGS.map((l) => {
+    const parts = PARTS.filter((p) => p.leg === l.leg);
+    return `<li><b>Leg ${l.leg}: ${escapeHtml(l.title)}</b><span class="rl-parts">${parts.map((p) =>
+      `<i class="${p.type}" title="${escapeHtml(p.title)}"></i>`).join('')}</span><span>${parts.filter((p) => p.type === 'stop').length} stops${
+      parts.some((p) => p.type === 'game') ? `, then ${parts.filter((p) => p.type === 'game').map((p) => escapeHtml(p.title)).join(' and ')}` : ''}</span></li>`;
+  }).join('');
   $('#briefDate').textContent = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
 
   const slides = [...document.querySelectorAll('.slide')];
@@ -77,8 +86,8 @@ async function boot() {
   $('#rank').addEventListener('click', () => {
     const { ranked, rejected } = rankCodes(extractCodes($('#codes').value));
     $('#board').innerHTML = ranked.length
-      ? `<table class="lb"><thead><tr><th>Rank</th><th>Team</th><th>Score</th><th>Stops</th><th>Fixed</th><th>Time</th></tr></thead><tbody>${
-          ranked.map((r) => `<tr><td>${r.rank}</td><td>${escapeHtml(r.t)}</td><td><b>${r.p.toLocaleString('en-GB')}</b> / ${MAX_SCORE.toLocaleString('en-GB')}</td><td>${r.n}</td><td>${r.f}</td><td>${fmt(r.e)}</td></tr>`).join('')
+      ? `<table class="lb"><thead><tr><th>Rank</th><th>Team</th><th>Score</th><th>Parts</th><th>Hints</th><th>Skipped</th><th>Time</th></tr></thead><tbody>${
+          ranked.map((r) => `<tr><td>${r.rank}</td><td>${escapeHtml(r.t)}</td><td><b>${r.p.toLocaleString('en-GB')}</b> / ${MAX_SCORE.toLocaleString('en-GB')}</td><td>${r.n} / ${ROUTE.length}</td><td>${r.h}</td><td>${r.k}</td><td>${fmt(r.e)}</td></tr>`).join('')
         }</tbody></table>`
       : '<p class="empty">No valid score codes found. Paste the codes teams sent you, then click Rank teams.</p>';
     $('#rejected').innerHTML = rejected.length
@@ -86,8 +95,8 @@ async function boot() {
       : '';
   });
 
-  $('#answerKey').innerHTML = SCENES.map((s, i) =>
-    `<tr><td>${i + 1}</td><td>${escapeHtml(s.title)}</td><td>${escapeHtml(s.objective)} ${escapeHtml(s.topic)}</td><td>${escapeHtml(s.answerKey)}</td></tr>`).join('');
+  $('#answerKey').innerHTML = PARTS.map((p, i) =>
+    `<tr><td>${i + 1}</td><td>${escapeHtml(p.title)}${p.type === 'game' ? ' <em>(mini-game)</em>' : ''}</td><td>${escapeHtml(p.objective)} ${escapeHtml(p.topic)}</td><td>${escapeHtml(p.answerKey)}</td></tr>`).join('');
 
   show('brief');
 }
