@@ -11,7 +11,7 @@ export function playZones(container, { snapshot, confirm, onEvent, onDone }) {
       <li><b>Part 2:</b> decide whether each of 6 connections should be allowed or denied: +25 each.</li></ul>`,
     endTitle: (r) => (r.banked() === MAX_POINTS ? 'Perfectly segmented' : 'Network segmented'),
     endLines: () => ZONES.devices.map((d) => `${d.icon} ${esc(d.label)}: <b>${esc(ZONES.zones.find((z) => z.id === d.zone).label)}</b>`).concat(ZONES.flows.map((f) => `${esc(f.from)} → ${esc(f.to)}: <b>${f.allow ? 'allow' : 'deny'}</b>. ${esc(f.why)}`)),
-    mountPlay, spoilers: true,
+    mountPlay, spoilers: true, resumable: () => true,   // nothing timed: a reload carries on
   });
 }
 

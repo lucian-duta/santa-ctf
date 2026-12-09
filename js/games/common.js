@@ -119,15 +119,18 @@ export function endCard(container, { title, points, best, max, attempt = 1, line
 
 // Runs a mini-game's life cycle around a pure run object:
 //   intro card → play (the game's own view) → end card → (Try again → intro …) → onDone.
-// Attempts are unlimited and the best one counts (createAttempts). A reload during play ends that attempt with the
-// points banked so far. Skip is offered on the first attempt only and scores 0; later attempts offer "give up".
-export function runGame(container, { create, snapshot, title, kicker, introText, max, mountPlay, endLines = () => [], endTitle = () => title, spoilers = false, onEvent, onDone, confirm }) {
+// Attempts are unlimited and the best one counts (createAttempts). After a reload, or leaving and coming back, a game
+// carries on where it was if nothing in it is timed (resumable(run)); a timed one ends that attempt with the points
+// banked so far. Skip is offered on the first attempt only and scores 0; later attempts offer "give up".
+export function runGame(container, { create, snapshot, title, kicker, introText, max, mountPlay, endLines = () => [], endTitle = () => title, spoilers = false, resumable = () => false, onEvent, onDone, confirm }) {
   const game = createAttempts(create, snapshot);
   let detached = false;   // the team flew to another part: never touch the stage again
   const save = () => { if (!detached) onEvent?.(game); };
   const done = (skipped = false) => { if (!detached) onDone?.({ points: skipped ? 0 : game.banked(), skipped, hints: 0 }); };
   let stopPlay = () => {};
   game.detach = () => { detached = true; stopPlay(); };
+  // True when leaving now loses nothing: the attempt will carry on when the team comes back.
+  game.canResume = () => !['intro', 'done', 'skipped'].includes(game.run.phase) && resumable(game.run);
 
   async function askSkip() {
     if (game.attempts() > 1) {
@@ -164,6 +167,10 @@ export function runGame(container, { create, snapshot, title, kicker, introText,
     const run = game.run;
     if (run.phase === 'skipped') return done(true);
     if (run.phase === 'done') return finish();
+    if (run.phase !== 'intro' && resumable(run)) {   // untimed: carry on exactly where it was
+      stopPlay = mountPlay(container, run, { save, finish, askSkip, attempt: game.attempts() }) ?? (() => {});
+      return;
+    }
     if (run.phase !== 'intro') {
       run.end?.();
       return finish('This attempt was interrupted (you left it, or the page was reloaded), so it ended with the points you had at that moment.');

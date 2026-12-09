@@ -169,7 +169,7 @@ async function onRouteClick(i) {
   if (state.isPartDone(part.id)) return review(part);
   const run = current.run;
   // Any mini-game phase after Start (play, DDoS planning or a wave) ends the attempt when you leave: ask first.
-  if (!['intro', 'done', 'skipped'].includes(run.phase) && ROUTE.find((p) => p.id === current.id)?.type === 'game') {
+  if (!['intro', 'done', 'skipped'].includes(run.phase) && !run.canResume?.() && ROUTE.find((p) => p.id === current.id)?.type === 'game') {
     const ok = await confirmBox('Leave this mini-game?', `This attempt ends with the points you have now (${run.banked()}). You can come back and try again later.`, 'Leave it');
     if (!ok || !current?.run) return;
   }

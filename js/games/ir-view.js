@@ -17,7 +17,7 @@ export function playIr(container, { snapshot, confirm, onEvent, onDone }) {
       <p>Watch the network map: red is infected, amber is isolated, green is clean.</p>`,
     endTitle: (r) => (r.banked() === MAX_POINTS ? 'Textbook incident response' : r.banked() >= 300 ? 'Christmas is saved' : 'Christmas is saved, just about'),
     endLines: (r) => r.log().map((l) => `${esc(IR.turns[l.turn - 1].phase)} (step ${l.turn}): ${l.right ? 'right' : 'wrong'}. Best move: <b>${esc(IR.cards[IR.turns[l.turn - 1].right].text)}</b>`),
-    mountPlay, spoilers: true,
+    mountPlay, spoilers: true, resumable: () => true,   // nothing timed: a reload carries on
   });
 }
 
@@ -65,7 +65,7 @@ function mountPlay(container, run, { save, finish, askSkip, attempt = 1 }) {
           <p class="ir-step">Incident response phase: ${esc(IR.turns[run.turn() - 1].phase)}</p>
           <h3>${shown.right ? 'Right call. +80' : 'Not the best move.'}</h3>
           <p>${esc(shown.right ? shown.rightWhy : shown.explanation)}</p>
-          ${shown.right ? '' : `<p class="ir-best"><b>Best move:</b> ${esc(shown.rightText)}. ${esc(shown.rightWhy)}</p>`}
+          ${shown.right ? '' : '<p class="ir-note">The response team takes the right step for you so the night goes on. The best moves are revealed once you fly on.</p>'}
         </div>
         <button class="btn ir-next" type="button">${run.isDone() ? 'See the result' : 'Next step'}</button>`;
       panel.querySelector('.ir-next').focus({ preventScroll: true });

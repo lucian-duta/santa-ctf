@@ -3,7 +3,7 @@ import { test, expect } from '@playwright/test';
 import { auditRun } from '../../js/audit.js';
 import { ROUTE } from '../../js/route.js';
 import { decodeScore } from '../../js/scorecode.js';
-import { watchErrors, start, startAt, hud, saved, playFirewall, ddPlace, ddWave, zonesPart1, playIr, clickHot, waitForStop, startGame } from './helpers.js';
+import { watchErrors, start, startAt, hud, saved, playFirewall, ddPlace, ddWave, zonesPart1, zonesPart2, playIr, clickHot, waitForStop, startGame } from './helpers.js';
 import { playPart, MAX } from './route.js';
 
 test.describe.configure({ timeout: 300_000 });
@@ -87,17 +87,19 @@ test('refreshing in the middle of every part never resets or replays anything', 
         banked = 60;
       }
       if (part.id === 'ddos') { await ddPlace(page, 'scrub', 'edge'); await ddWave(page); await page.locator('.dd-go').click(); await page.clock.runFor(3000); banked = 100; }
-      if (part.id === 'zones') { await zonesPart1(page); banked = 250; }
-      if (part.id === 'ir') { await playIr(page, (t) => t.right, { steps: 2 }); banked = 160; }
-      await reload();
-      await expect(page.locator('.mg-end .mg-note')).toContainText('reloaded');
+      if (part.id === 'zones') { await zonesPart1(page); await reload(); await zonesPart2(page); banked = 400; }   // untimed: resumes
+      if (part.id === 'ir') { await playIr(page, (t) => t.right, { steps: 2 }); await reload(); await playIr(page, (t) => t.right, { steps: 4, from: 2 }); banked = 500; }
+      if (['fw', 'ddos'].includes(part.id)) {                    // timed: a reload ends the attempt with what was banked
+        await reload();
+        await expect(page.locator('.mg-end .mg-note')).toContainText('reloaded');
+      }
       await expect(page.locator('.mg-end .mg-score b')).toHaveText(String(banked));
       await page.locator('.mg-next').click();
       expected += banked;
     }
   }
   const code = await finishScreen(page);
-  expect(expected).toBe(4250 + 60 + 100 + 250 + 160);
+  expect(expected).toBe(4250 + 60 + 100 + 400 + 500);
   expect(code.data.p).toBe(expected);
   const s = await saved(page);
   expect(s.results.map((r) => r.id)).toEqual(ROUTE.map((p) => p.id));

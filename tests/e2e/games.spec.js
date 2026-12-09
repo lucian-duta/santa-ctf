@@ -74,6 +74,18 @@ test.describe('DDoS defence', () => {
     await expect(page.locator('.dd-coins')).toHaveText('10');
   });
 
+  test('a refresh while planning carries on planning, with the cards still placed', async ({ page }) => {
+    await startAt(page, 11, 'Test Crew', { clock: true });
+    await page.clock.runFor(1500);
+    await startGame(page);
+    await ddPlace(page, 'scrub', 'edge');
+    await page.reload();
+    await page.clock.runFor(1500);
+    await expect(page.locator('.dd-go')).toBeVisible();
+    await expect(page.locator('.dd-slot[data-slot="edge"]')).toHaveClass(/filled/);
+    await expect(page.locator('.dd-coins')).toHaveText('6');
+  });
+
   test('refresh mid-wave keeps only finished waves', async ({ page }) => {
     await startAt(page, 11, 'Test Crew', { clock: true });
     await page.clock.runFor(1500);
@@ -119,9 +131,10 @@ test.describe('Network zones', () => {
     await page.locator('.zn-zone[data-zone="staff"]').click();
     await page.locator('.zn-check').click();
     await expect(page.locator('.zn-score')).toHaveText('235');
-    await page.reload();
-    await expect(page.locator('.mg-end .mg-note')).toContainText('reloaded');
-    await expect(page.locator('.mg-end .mg-score b')).toHaveText('235');
+    await page.reload();                                         // nothing is timed here: the game carries on
+    await expect(page.locator('.mg-zn')).toBeVisible();
+    await expect(page.locator('.zn-score')).toHaveText('235');
+    await expect(page.locator('.mg-end')).toHaveCount(0);
   });
 });
 
@@ -145,13 +158,16 @@ test.describe('Incident response', () => {
     await startGame(page);
     await page.locator('.ir-opt[data-card="pay"]').click();
     await expect(page.locator('.ir-result.bad')).toBeVisible();
+    await expect(page.locator('.ir-result')).toContainText('Paying');   // why that move was wrong…
+    await expect(page.locator('.ir-best')).toHaveCount(0);              // …but not the answer, so a retry still tests
     await expect(page.locator('.ir-host[data-state="infected"]')).toHaveCount(4);
     await page.locator('.ir-next').click();
     await page.locator('.ir-opt[data-card="isolate"]').click();
     await expect(page.locator('.ir-score')).toHaveText('80');
-    await page.reload();
-    await expect(page.locator('.mg-end .mg-note')).toContainText('reloaded');
-    await expect(page.locator('.mg-end .mg-score b')).toHaveText('80');
+    await page.reload();                                         // carries on at the next decision
+    await expect(page.locator('.ir-score')).toHaveText('80');
+    await expect(page.locator('.ir-step')).toHaveText('Step 3 of 6');
+    await expect(page.locator('.ir-host[data-state="infected"]')).toHaveCount(0);
   });
 });
 

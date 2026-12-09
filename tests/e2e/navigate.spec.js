@@ -1,6 +1,6 @@
 // The route markers at the top: fly to any unfinished part, come back later with progress kept, review finished parts.
 import { test, expect } from '@playwright/test';
-import { watchErrors, start, startAt, hud, waitForStop, clickHot, solveStop, saved, playFirewall } from './helpers.js';
+import { watchErrors, start, startAt, hud, waitForStop, clickHot, solveStop, saved, playFirewall, startGame } from './helpers.js';
 
 const dot = (page, i) => page.locator(`#route li button[data-i="${i}"]`);
 
@@ -63,4 +63,19 @@ test('cancelling the leave keeps playing the mini-game', async ({ page }) => {
   await expect(page.locator('.mg-fw')).toBeVisible();
   await page.clock.runFor(1000);
   await expect(page.locator('.mg-fw')).toBeVisible();
+});
+
+test('leaving network zones keeps its progress and asks nothing; coming back carries on', async ({ page }) => {
+  await startAt(page, 17, 'Nav Crew');
+  await startGame(page);
+  const { ZONES } = await import('../../js/games/zones-run.js');
+  const d = ZONES.devices[0];
+  await page.locator(`.zn-tray .zn-dev[data-dev="${d.id}"]`).click();
+  await page.locator(`.zn-zone[data-zone="${d.zone}"]`).click();
+  await dot(page, 18).click();
+  await expect(page.locator('#confirm[open]')).toHaveCount(0);
+  await expect(page.locator('.mg-intro')).toBeVisible();          // incident response
+  await dot(page, 17).click();
+  await expect(page.locator('.mg-zn')).toBeVisible();
+  await expect(page.locator(`.zn-zone[data-zone="${d.zone}"] .zn-dev[data-dev="${d.id}"]`)).toHaveCount(1);
 });

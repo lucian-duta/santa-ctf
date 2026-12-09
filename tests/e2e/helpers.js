@@ -134,9 +134,9 @@ export async function zonesPart2(page) {
 }
 
 // Incident response: pick the card with the given rule for each step (default: the right one).
-export async function playIr(page, pick = (turn) => turn.right, { steps = 6 } = {}) {
+export async function playIr(page, pick = (turn) => turn.right, { steps = 6, from = 0 } = {}) {
   const { IR } = await import('../../js/games/ir-run.js');
-  for (let t = 0; t < steps; t++) {
+  for (let t = from; t < from + steps; t++) {
     const turn = IR.turns[t];
     await page.locator(`.ir-opt[data-card="${pick(turn)}"]`).click();
     await page.locator('.ir-next').click();

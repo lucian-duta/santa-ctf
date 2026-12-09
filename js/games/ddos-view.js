@@ -15,7 +15,7 @@ export function playDdos(container, { snapshot, confirm, onEvent, onDone }) {
       <p>You get <b>1 minute to plan</b> before each wave, or click <b>Start wave now</b> when you're ready. Defences stay in place between waves; you can move or remove them (full refund). Drag a card onto a slot, or click a card and then a slot.</p>`,
     endTitle: (r) => (r.serverDown() ? 'The website went down' : r.health() === 100 ? 'Not a single request got through' : 'The website survived'),
     endLines: (r) => r.results().map((w) => `Wave ${w.wave} (${DDOS.waves[w.wave - 1].vectors.map((v) => NAMES[v]).join(' + ')}): ${w.stopped ? 'stopped' : w.blocked?.length ? 'half stopped' : 'got through'}, +${w.points}. Right defence${DDOS.waves[w.wave - 1].vectors.length > 1 ? 's' : ''}: <b>${DDOS.waves[w.wave - 1].vectors.map((v) => esc(cardFor(v).label)).join(' + ')}</b>`),
-    mountPlay, spoilers: true,
+    mountPlay, spoilers: true, resumable: (r) => r.phase === 'plan',   // nothing timed while planning: a reload carries on
   });
 }
 
