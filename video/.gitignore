@@ -9,3 +9,4 @@ out
 # Recorded footage (regenerate: node record/record.mjs) and your voice-over files
 public/footage/
 public/voiceover/*.mp3
+/ElevenLabs_*.mp3
