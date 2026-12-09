@@ -15,7 +15,27 @@ export function escapeHtml(s) {
 
 const fmt = (sec) => `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
 
-if (typeof document !== 'undefined') boot();
+if (typeof document !== 'undefined') gate();
+
+// Nothing on this page (answer key included) is built until the PIN is right. Unlocking lasts for this browser tab.
+async function gate() {
+  const { checkPin, PIN_HASH } = await import('./pin.js');
+  const KEY = 'santa-instructor-unlock';
+  const open = () => { document.body.classList.add('unlocked'); document.querySelector('#pinGate').remove(); boot(); };
+  try { if (sessionStorage.getItem(KEY) === PIN_HASH) return open(); } catch { /* private mode */ }
+  const form = document.querySelector('#pinGate'), input = document.querySelector('#pinInput'), msg = document.querySelector('#pinMsg');
+  input.focus();
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    msg.textContent = 'Checking…';
+    form.querySelector('button').disabled = true;
+    const ok = await checkPin(input.value);
+    form.querySelector('button').disabled = false;
+    if (!ok) { msg.textContent = 'That PIN is not right.'; input.select(); return; }
+    try { sessionStorage.setItem(KEY, PIN_HASH); } catch { /* ignore */ }
+    open();
+  });
+}
 
 async function boot() {
   const { createSky } = await import('./sky.js');

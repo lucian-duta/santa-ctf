@@ -1,6 +1,26 @@
 import { test, expect } from '@playwright/test';
 import { encodeScore } from '../../js/scorecode.js';
 import { watchErrors } from './helpers.js';
+import { PIN_HASH } from '../../js/pin.js';
+
+test.describe('locked', () => {
+  test('without the PIN nothing is shown, answer key included; a wrong PIN is refused', async ({ page }) => {
+    await page.goto('/instructor.html');
+    await expect(page.locator('#pinGate')).toBeVisible();
+    await expect(page.locator('.itabs')).toBeHidden();
+    await expect(page.locator('#answerKey tr')).toHaveCount(0);
+    await page.fill('#pinInput', '000000');
+    await page.locator('#pinGate button').click();
+    await expect(page.locator('#pinMsg')).toHaveText('That PIN is not right.');
+    await expect(page.locator('.itabs')).toBeHidden();
+  });
+});
+
+// Every other test starts unlocked, the way a reload in an unlocked tab does (the real PIN is not in the repo).
+test.beforeEach(async ({ page }, info) => {
+  if (info.titlePath.includes('locked')) return;
+  await page.addInitScript((h) => sessionStorage.setItem('santa-instructor-unlock', h), PIN_HASH);
+});
 
 test('briefing: 9 slides by keyboard and click, practice stop works without points', async ({ page }) => {
   const errors = watchErrors(page);

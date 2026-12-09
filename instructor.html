@@ -10,6 +10,15 @@
 <body class="instructor">
 <div id="sky"></div>
 
+<form class="pin-gate" id="pinGate" autocomplete="off">
+  <h1>Instructor page</h1>
+  <p>Enter the instructor PIN.</p>
+  <input id="pinInput" type="password" inputmode="numeric" maxlength="12" aria-label="Instructor PIN" autofocus>
+  <button class="btn" type="submit">Unlock</button>
+  <p class="pin-msg" id="pinMsg" role="status" aria-live="polite"></p>
+  <p class="pin-hint">Students: the game is at the address on the projector, not here.</p>
+</form>
+
 <nav class="itabs" aria-label="Instructor sections">
   <button data-tab="brief" aria-selected="true">Briefing</button>
   <button data-tab="video" aria-selected="false">Intro video</button>
