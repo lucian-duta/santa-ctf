@@ -50,7 +50,7 @@ export const LEG3 = [
 
   stop({
     id: 's12', leg: 3, title: 'Sleigh portal certificate', domain: '1', objective: '1.4', topic: 'PKI (certificate validity, naming and strength)',
-    prompt: 'The certificate for https://sleigh-portal.northpole.np, checked on 23 December 2026. Find the 3 problems.',
+    prompt: 'The certificate for https://sleigh-portal.northpole.np, checked on 23 December 2026. Find the 3 problems (fields that belong together count as one).',
     problems: [{ id: 'name' }, { id: 'expired' }, { id: 'weak' }],
     hints: ['Compare every name in the certificate with the address you are visiting, letter by letter.', 'Check the dates against today, then how the certificate is signed and how big its key is.'],
     art: win('Certificate viewer · sleigh-portal.northpole.np', `
@@ -76,7 +76,7 @@ export const LEG3 = [
     id: 's13', leg: 3, title: 'Sleigh server permissions', domain: '2', objective: '2.5', topic: 'Least privilege (privilege escalation paths)',
     prompt: 'A sleigh server\'s sudo rules and file permissions. Find the 3 ways a normal user could become root.',
     problems: [{ id: 'vim' }, { id: 'suid' }, { id: 'cron' }],
-    hints: ['Which programs can start a shell when they run as root? (In vim, :!sh does exactly that.)', 'In ls -l output, look for an s in the owner\'s permissions, or w for everyone, on files that root runs.'],
+    hints: ['Which programs can start a shell when they run as root? (In vim, :!sh does exactly that.)', 'In ls -l output, look for an s in the owner\'s permissions, or w for everyone, on files that root runs. (One SUID program here is normal on every Linux system: passwd needs it so you can change your own password.)'],
     art: `${win('/etc/sudoers (excerpt)', `
       <div class="sc-code sc-mono">
         <div ${D}>Defaults    env_reset</div>

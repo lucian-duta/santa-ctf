@@ -654,3 +654,8 @@ body.presenting .lb-actions > :not(#present) { display: none; }
   .slide > p, .slide > ol > li, .slide > ul > li { max-width: 64ch; }
   .slide > ol, .slide > ul { gap: 4px; }
 }
+
+.stop-art .asking:not(g) { outline: 3px solid var(--gold) !important; outline-offset: -2px; background: #fff3d6 !important; }
+/* DDoS: where each card fits, and which slots a picked card can't go in */
+.dd-card small { font: 600 11.5px var(--sans); color: var(--muted); }
+.placing .dd-slot.cant { opacity: .4; box-shadow: none; cursor: not-allowed; }

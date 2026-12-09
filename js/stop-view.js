@@ -93,6 +93,8 @@ export function renderStop(container, stop, opts = {}) {
     $('.stop-tools').hidden = !['find', 'gate'].includes(run.phase);   // hints and skip only help while finding
 
     gateEl.hidden = run.phase !== 'gate';
+    // While a follow-up question is open, highlight the thing it is about, so "it" is never ambiguous.
+    for (const el of hots) el.classList.toggle('asking', run.phase === 'gate' && el.dataset.hot === run.gateProblem());
     if (run.phase === 'gate') {
       const g = stop.problems.find((p) => p.id === run.gateProblem()).gate;
       if (gateEl.dataset.for !== run.gateProblem()) {

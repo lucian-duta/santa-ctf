@@ -36,7 +36,7 @@ function mountPlay(container, run, { save, finish, askSkip, attempt = 1 }) {
         </div>
       </div>
       <div class="dd-tray">${Object.entries(DDOS.cards).map(([id, c]) => `
-        <button class="dd-card" type="button" data-card="${id}"><b>${esc(c.label)}</b><span>${esc(c.text)}</span><em>${c.cost} coin${c.cost > 1 ? "s" : ""}</em></button>`).join('')}</div>
+        <button class="dd-card" type="button" data-card="${id}"><b>${esc(c.label)}</b><span>${esc(c.text)}</span><small>Fits: ${c.slots.map((s) => esc(SLOTS.find((x) => x.id === s).label)).join(' or ')}</small><em>${c.cost} coin${c.cost > 1 ? "s" : ""}</em></button>`).join('')}</div>
     </div>`;
   const $ = (s) => container.querySelector(s);
   const root = $('.mg-dd'), canvas = $('.dd-canvas'), ctx = canvas.getContext('2d');
@@ -76,6 +76,8 @@ function mountPlay(container, run, { save, finish, askSkip, attempt = 1 }) {
     $('.dd-health').classList.toggle('low', shown <= 30);
     $('.dd-hp').textContent = `Health ${Math.max(0, Math.round(shown))}`;
     root.classList.toggle('attacking', run.phase === 'wave' && !run.waveStopped());
+    const picked = root.querySelector('.dd-card.picked')?.dataset.card;
+    for (const sl of SLOTS) container.querySelector(`.dd-slot[data-slot="${sl.id}"]`).classList.toggle('cant', !!picked && !DDOS.cards[picked].slots.includes(sl.id));
     const active = run.phase === 'wave' ? run.vectors() : [];
     for (const sl of SLOTS) {
       const el = container.querySelector(`.dd-slot[data-slot="${sl.id}"]`), card = slots[sl.id];

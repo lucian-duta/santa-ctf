@@ -34,7 +34,7 @@ function authLog() {
 export const LEG2 = [
   stop({
     id: 's06', leg: 2, title: 'Workshop router, full settings', domain: '2', objective: '2.5', topic: 'Hardening (default credentials, remote admin, Wi-Fi encryption)',
-    prompt: 'All the workshop router settings on one page. Find the 2 problems.',
+    prompt: 'All the workshop router settings on one page. Find the 2 problems (settings that belong together count as one).',
     problems: [{ id: 'creds' }, { id: 'wep' }],
     hints: ['One problem is about who can log in to the router, and from where.', 'The other is about how the Wi-Fi traffic is protected.'],
     art: win('192.168.1.1 · Router admin · All settings', `
@@ -56,7 +56,7 @@ export const LEG2 = [
 
   stop({
     id: 's07', leg: 2, title: 'Raw email headers', domain: '4', objective: '4.5', topic: 'Email security (SPF, DKIM, DMARC)',
-    prompt: 'A second "IT" email reached Santa, and this one even shows From: it@northpole.np. Find the 2 things in its raw headers that prove it did not come from North Pole IT.',
+    prompt: 'A second "IT" email reached Santa, and this one even shows From: it@northpole.np. Find the 2 things in its raw headers that prove it did not come from North Pole IT (lines that show the same thing count as one).',
     problems: [{ id: 'envelope' }, { id: 'dmarc' }],
     hints: ['Compare the domain in From: with the domain the mail actually came from (Return-Path, Received, Message-ID).', 'Read Authentication-Results carefully. SPF passing for the attacker\'s own domain proves nothing. Which check compares against the From: domain?'],
     art: win('Show original · message headers', `
@@ -94,7 +94,7 @@ export const LEG2 = [
   stop({
     id: 's09', leg: 2, title: 'Packet capture', domain: '4', objective: '4.5', topic: 'Secure protocols (cleartext credentials)',
     prompt: 'A capture of workshop traffic. Find the 2 packets that leak a password. The decoder below may help.',
-    problems: [{ id: 'telnet' }, { id: 'http', gate: { question: 'What is Santa\'s password in that packet?', options: ['Sn0wfl4ke!', 'christmas', 'c2FudGE6', 'santa'], answer: 1 } }],
+    problems: [{ id: 'telnet' }, { id: 'http', gate: { question: 'Packet 105 (HTTP) carries a Basic authorisation header. What is Santa\'s password in it?', options: ['Sn0wfl4ke!', 'christmas', 'c2FudGE6', 'santa'], answer: 1 } }],
     panels: ['decoder'],
     hints: ['Which protocols in the list send everything as readable text?', 'The HTTP Authorization header is only encoded, not encrypted. Paste the part after "Basic" into the decoder.'],
     art: win('Packet capture · eth0', `
@@ -116,7 +116,7 @@ export const LEG2 = [
 
   stop({
     id: 's10', leg: 2, title: 'Password database', domain: '1', objective: '1.4', topic: 'Cryptography (hashing and salting)',
-    prompt: 'How the workshop stores passwords. Find the 2 problems.',
+    prompt: 'How the workshop stores passwords. Find the 2 problems (rows that show the same problem count as one).',
     problems: [{ id: 'md5' }, { id: 'same' }],
     hints: ['Which algorithms here are fast and unsalted?', 'Compare the hash values themselves, not just the algorithm names.'],
     art: win('users.db', `

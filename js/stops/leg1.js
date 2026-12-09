@@ -63,7 +63,7 @@ export const LEG1 = [
     prompt: 'Elf Pepper is on a break. Click the security mistake on this desk.',
     art: `<svg class="sc-svg" viewBox="0 0 640 360" role="img" aria-label="Elf desk">
       <rect width="640" height="360" fill="#d7e3ea"/><rect y="250" width="640" height="110" fill="#9c6b43"/>
-      <rect x="200" y="70" width="240" height="160" rx="10" fill="#2b2f36"/><rect x="212" y="82" width="216" height="134" fill="#4e7fa3"/><rect x="300" y="230" width="40" height="25" fill="#2b2f36"/>
+      <rect x="200" y="70" width="240" height="160" rx="10" fill="#2b2f36"/><rect x="212" y="82" width="216" height="134" fill="#4e7fa3"/><circle cx="320" cy="132" r="18" fill="#dfe8f0" opacity=".9"/><rect x="306" y="140" width="28" height="22" rx="4" fill="#dfe8f0"/><path d="M311 141v-9a9 9 0 0 1 18 0v9" stroke="#4e7fa3" stroke-width="5" fill="none"/><text x="320" y="196" text-anchor="middle" font-family="Arial" font-size="12" fill="#eef4f8">Locked: Pepper</text><rect x="300" y="230" width="40" height="25" fill="#2b2f36"/>
       <g ${P}><rect x="410" y="90" width="72" height="62" fill="#ffe66d" transform="rotate(6 446 121)"/><text x="418" y="118" font-family="Comic Sans MS, Chalkboard, cursive" font-size="13" fill="#333" transform="rotate(6 446 121)">pw:</text><text x="418" y="136" font-family="Comic Sans MS, Chalkboard, cursive" font-size="13" fill="#333" transform="rotate(6 446 121)">Jingle26!</text></g>
       <g ${D}><rect x="220" y="275" width="200" height="40" rx="6" fill="#3a3f47"/><path d="M232 288h176M232 302h176" stroke="#5a606a" stroke-width="6" stroke-dasharray="10 4"/></g>
       <g ${D}><rect x="490" y="250" width="46" height="56" rx="6" fill="#c0262d"/><path d="M536 262 q22 10 0 30" stroke="#c0262d" stroke-width="7" fill="none"/><path d="M500 240 q6 -12 0 -20 M520 240 q6 -12 0 -20" stroke="#fff" stroke-width="3" fill="none" opacity=".7"/></g>
@@ -77,7 +77,7 @@ export const LEG1 = [
   }),
   stop({
     id: 's05', leg: 1, problems: [{ id: 'p' }], hints: ["What would a passer-by be able to do on Santa's desk right now?"], title: "Santa's office", domain: '5', objective: '5.6', topic: 'Security awareness (clean desk and screen locking)',
-    prompt: 'Santa popped out for cookies. Click the security risk he left behind.',
+    prompt: 'Santa popped out to check on the reindeer. Click the security risk he left behind.',
     art: `<svg class="sc-svg" viewBox="0 0 640 360" role="img" aria-label="Santa's office">
       <rect width="640" height="360" fill="#3c2a4d"/><rect y="226" width="640" height="24" fill="#33233f"/>
       <g ${D}><rect x="440" y="36" width="150" height="120" rx="3" fill="#1b2f4a" stroke="#e8d5a9" stroke-width="8"/><path d="M515 36v120M440 96h150" stroke="#e8d5a9" stroke-width="5"/><circle cx="470" cy="66" r="3" fill="#fff"/><circle cx="560" cy="126" r="2" fill="#fff"/><circle cx="540" cy="58" r="2" fill="#fff"/><path d="M432 30h166" stroke="#a33a3a" stroke-width="8" stroke-linecap="round"/></g>
