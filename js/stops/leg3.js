@@ -101,6 +101,29 @@ export const LEG3 = [
   }),
 
   stop({
+    id: 's14', leg: 3, kind: 'rules', title: 'Firewall rule builder', domain: '4', objective: '4.5', topic: 'Firewall rules (order and implicit deny)',
+    prompt: 'SSH brute force is coming from 198.51.100.0/24. Santa\'s admin PC (10.0.0.5) must still reach the sleigh server on port 22, and nothing else should. Build the rules, test them, then submit.',
+    problems: [],
+    cards: {
+      A: { action: 'allow', src: '10.0.0.5/32', label: 'Allow 10.0.0.5 to port 22' },
+      B: { action: 'block', src: '198.51.100.0/24', label: 'Block 198.51.100.0/24 to port 22' },
+      C: { action: 'allow', src: '0.0.0.0/0', label: 'Allow any to port 22' },
+      D: { action: 'block', src: '10.0.0.0/8', label: 'Block 10.0.0.0/8 to port 22' },
+      E: { action: 'allow', src: '10.0.0.0/24', label: 'Allow 10.0.0.0/24 to port 22' },
+    },
+    hosts: [
+      { ip: '10.0.0.5', label: "Santa's admin PC", expected: 'allow' },
+      { ip: '198.51.100.7', label: 'Attacker', expected: 'block' },
+      { ip: '10.0.0.77', label: 'Elf PC', expected: 'block' },
+      { ip: '192.0.2.50', label: 'Random internet host', expected: 'block' },
+    ],
+    hints: ['Rules are checked top to bottom and the first match wins. Anything that matches nothing hits the default block.', 'The fewer things you allow, the better. One very specific allow may be all you need.'],
+    fix: { question: '', options: [], answer: 0 },
+    art: '',
+    why: 'Firewalls check rules in order and stop at the first match, so a broad block above a specific allow locks out the person you meant to let in. With a default deny at the bottom, the safest list allows exactly what is needed and nothing else.',
+    answerKey: 'Any list where Santa is allowed first and nothing else is allowed, e.g. [Allow 10.0.0.5] or [Allow 10.0.0.5, Block 198.51.100.0/24]. Fails: Block 10.0.0.0/8 above the allow, any "Allow any", or "Allow 10.0.0.0/24".',
+  }),
+  stop({
     id: 's15', leg: 3, title: 'Robot firmware update', domain: '2', objective: '2.2', topic: 'Supply chain (verifying updates)',
     prompt: 'A firmware update for the toy-assembly robots, ready to install. Find the 3 reasons not to install it.',
     problems: [{ id: 'hash' }, { id: 'sig' }, { id: 'http' }],

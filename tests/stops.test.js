@@ -25,8 +25,10 @@ for (const s of [...Object.values(STOPS), PRACTICE]) {
       }
     }
     assert.equal(s.hints.length, s.leg === 1 ? 1 : 2, `${s.id}: hints`);
-    assert.ok(s.fix.options.length >= 3 && s.fix.options.length <= 4, `${s.id}: options`);
-    assert.ok(Number.isInteger(s.fix.answer) && s.fix.answer >= 0 && s.fix.answer < s.fix.options.length);
+    if (s.kind !== 'rules') {
+      assert.ok(s.fix.options.length >= 3 && s.fix.options.length <= 4, `${s.id}: options`);
+      assert.ok(Number.isInteger(s.fix.answer) && s.fix.answer >= 0 && s.fix.answer < s.fix.options.length);
+    }
     assert.ok(['1', '2', '3', '4', '5'].includes(s.domain) && s.objective.startsWith(s.domain + '.'));
     for (const k of ['title', 'prompt', 'why', 'answerKey', 'topic', 'domainName']) assert.ok(s[k]?.trim(), `${s.id}: ${k}`);
     const text = [s.title, s.prompt, s.why, s.fix.question, ...s.fix.options, ...s.hints].join(' ');

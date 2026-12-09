@@ -1,16 +1,15 @@
 import { test, expect } from '@playwright/test';
-import { watchErrors, startAt, hud, waitForStop, clickHot, solveStop } from './helpers.js';
+import { watchErrors, startAt, hud, waitForStop, clickHot, solveStop, solveRules } from './helpers.js';
 
-test('leg 3 find stops: s11, s12, s13 and s15 perfect', async ({ page }) => {
+test('leg 3: all five stops perfect', async ({ page }) => {
   const errors = watchErrors(page);
   await startAt(page, 12);
   await solveStop(page, 's11');
   await solveStop(page, 's12');
   await solveStop(page, 's13');
-  // s14 is the rule builder (Task 7); until then it is a placeholder
-  await page.locator('.err-card .btn').click();
+  await solveRules(page, ['A', 'B']);
   await solveStop(page, 's15');
-  expect(await hud(page)).toBe(1600);
+  expect(await hud(page)).toBe(2000);
   expect(errors).toEqual([]);
 });
 
@@ -31,4 +30,23 @@ test('s13: three wrong clicks reveal a problem for 30', async ({ page }) => {
   for (const t of ['/usr/bin/passwd', '/etc/shadow', 'env_reset']) await page.locator('.stop-art div', { hasText: t }).last().click();
   await expect(page.locator('.stop-art .found.revealed')).toHaveCount(1);
   expect(await hud(page)).toBe(30);
+});
+
+test('s14: drag works, failed test costs, refresh keeps the list, wrong submit scores 0', async ({ page }) => {
+  await startAt(page, 15);
+  await waitForStop(page, 's14');
+  await page.locator('.rb-card[data-card="D"]').dragTo(page.locator('.rb-slot[data-slot="0"]'));
+  await page.locator('.rb-card[data-card="A"]').click();
+  await page.locator('.rb-slot[data-slot="1"]').click();
+  await expect(page.locator('.rb-slot.block')).toHaveCount(1);
+  await page.locator('.rb-test').click();
+  await expect(page.locator('.rb-results tr.bad')).toHaveCount(1);       // Santa is blocked by the /8 rule above
+  await page.reload();
+  await waitForStop(page, 's14');
+  await expect(page.locator('.rb-slot').first()).toContainText('Block 10.0.0.0/8');
+  await expect(page.locator('.rb-test')).toHaveText(/−50, 2 left/);
+  await page.locator('.rb-submit').click();
+  await page.locator('#confirm .yes').click();
+  await expect(page.locator('.stop-status')).toHaveText(/wrong traffic/);
+  expect(await hud(page)).toBe(0);
 });

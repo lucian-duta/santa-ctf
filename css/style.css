@@ -283,7 +283,9 @@ body.instructor .sleigh { top: 2%; left: 86%; width: 200px; }
 .key .lb tbody tr:first-child td { font-weight: 400; }
 
 /* ---------- v2: stops with several problems, hints, skip, panels ---------- */
-.stop-art { display: grid; align-content: center; justify-items: stretch; }
+.stop-art { display: flex; flex-direction: column; }
+/* auto margins centre short content but never push tall content out of reach */
+.stop-art > * { margin-block: auto; flex-shrink: 0; }
 .stop-art-inner { width: 100%; }
 .stop-art > .stop-art-inner > * { width: 100%; }
 .stop-count { margin: 0; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
@@ -343,3 +345,27 @@ body.instructor .sleigh { top: 2%; left: 86%; width: 200px; }
 .sc-errpage pre { margin: 0 0 8px; padding: 8px 10px; background: #fbeff0; border-radius: 6px; font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .sc-errpage a { color: #2c6ecb; text-decoration: underline; cursor: pointer; font-size: 14px; }
 .sc-hash { word-break: break-all; font-size: 12.5px; letter-spacing: .02em; }
+
+/* ---------- s14 rule builder ---------- */
+.rb { display: grid; gap: 10px; }
+.rb-results .sc-table td, .rb-results .sc-table th { padding: 5px 8px; }
+.rb h4 { margin: 0 0 8px; font: 600 16px var(--serif); color: var(--ink); }
+.rb-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.rb-card { text-align: left; cursor: grab; border: 2px solid #c8d3de; background: #fff; color: var(--ink); border-radius: 10px; padding: 7px 10px; font: 600 13.5px var(--sans); touch-action: none; }
+.rb-card.allow { border-left: 6px solid var(--ok); }
+.rb-card.block { border-left: 6px solid var(--bad); }
+.rb-card.used, .rb-card[aria-disabled="true"] { opacity: .35; cursor: default; }
+.rb-card.picked { outline: 3px solid var(--gold); outline-offset: 2px; }
+.rb-slots { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.rb-slot { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 40px; padding: 6px 10px; border-radius: 10px; background: #fff; border: 2px solid #c8d3de; font: 600 14px var(--sans); color: var(--ink); }
+.rb-slot.empty { border-style: dashed; color: var(--muted); font-weight: 500; background: transparent; }
+.rb-slot.allow { border-left: 6px solid var(--ok); }
+.rb-slot.block { border-left: 6px solid var(--bad); }
+.placing .rb-slot { box-shadow: 0 0 0 3px rgba(255, 198, 92, .5); cursor: copy; }
+.rb-tools { display: flex; gap: 4px; }
+.rb-default { margin: 6px 0 0; padding: 8px 12px; border-radius: 10px; background: #e8eef4; color: var(--muted); font: 600 14px var(--sans); }
+.rb-results tr.ok td:last-child { color: var(--ok); font-weight: 700; }
+.rb-results tr.bad td:last-child { color: var(--bad); font-weight: 700; }
+.rb-how { margin: 0; color: var(--muted); font-size: 15px; }
+.rb-actions { display: flex; gap: 10px; }
+.drag-ghost { position: fixed; z-index: 50; pointer-events: none; translate: -50% -50%; rotate: -2deg; box-shadow: 0 12px 30px rgba(0, 0, 0, .35); opacity: .95; }

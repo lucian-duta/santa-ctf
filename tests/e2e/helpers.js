@@ -63,3 +63,15 @@ export async function startAt(page, index, team = 'Test Crew', { reduced = true 
   }, { team, results: ROUTE.slice(0, index).map((p) => ({ id: p.id, points: 0, skipped: false, hints: 0 })) });
   await page.reload();
 }
+
+// s14: place the given cards in order (click card, click slot), then submit.
+export async function solveRules(page, cards) {
+  await waitForStop(page, 's14');
+  for (const [i, c] of cards.entries()) {
+    await page.locator(`.rb-card[data-card="${c}"]`).click();
+    await page.locator(`.rb-slot[data-slot="${i}"]`).click();
+  }
+  await page.locator('.rb-submit').click();
+  await page.locator('#confirm .yes').click();
+  await page.locator('.stop-learn .next').click();
+}
