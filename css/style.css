@@ -614,3 +614,8 @@ body.instructor:not(.unlocked) > :not(#sky):not(#pinGate) { display: none !impor
 .lb-checks h3 { margin: 0 0 6px; font: 600 18px var(--serif); }
 .lb-checks ul { margin: 0 0 6px; padding-left: 1.2em; }
 .lb-checks p { margin: 0; color: var(--muted); font-size: 14px; }
+
+.dd-slot.blocking { border-color: var(--ok); box-shadow: 0 0 0 4px rgba(31, 157, 107, .25); animation: guard 1.2s ease-in-out infinite; }
+.dd-slot.blocking::before { content: attr(data-blocking); position: absolute; z-index: 4; left: 50%; bottom: calc(100% + 8px); translate: -50% 0; white-space: nowrap; padding: 4px 10px; border-radius: 999px; background: var(--ok); color: #fff; font: 700 12.5px var(--sans); box-shadow: 0 4px 12px rgba(31, 157, 107, .35); }
+@keyframes guard { 50% { box-shadow: 0 0 0 7px rgba(31, 157, 107, .12); } }
+@media (prefers-reduced-motion: reduce) { .dd-slot.blocking { animation: none; } }

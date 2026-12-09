@@ -76,6 +76,13 @@ function mountPlay(container, run, { save, finish, askSkip, attempt = 1 }) {
     $('.dd-health').classList.toggle('low', shown <= 30);
     $('.dd-hp').textContent = `Health ${Math.max(0, Math.round(shown))}`;
     root.classList.toggle('attacking', run.phase === 'wave' && !run.waveStopped());
+    const active = run.phase === 'wave' ? run.vectors() : [];
+    for (const sl of SLOTS) {
+      const el = container.querySelector(`.dd-slot[data-slot="${sl.id}"]`), card = slots[sl.id];
+      const v = card && active.find((x) => DDOS.cards[card].stops === x);
+      el.classList.toggle('blocking', !!v);
+      if (v) el.dataset.blocking = `✓ Dropping ${NAMES[v]}`; else delete el.dataset.blocking;
+    }
   }
 
   // Traffic: real visitors (small pale dots) always flow through to the server. During a wave each attack vector flows
@@ -90,10 +97,13 @@ function mountPlay(container, run, { save, finish, askSkip, attempt = 1 }) {
     const startX = leftOf($('.dd-internet')) + $('.dd-internet').offsetWidth;
     const serverX = leftOf($('.dd-server'));
     const slots = run.slots(), wave = run.phase === 'wave' ? run.vectors() : [];
-    const y0 = canvas.height / 2 + 4, lane = (k, n) => y0 + (k - (n - 1) / 2) * 30, visitorsY = y0 + 44;   // below the slot titles
+    // Traffic runs through the lower part of the boxes, under their titles: attack lanes, then real visitors.
+    const box = container.querySelector('.dd-slot').getBoundingClientRect(), top = box.top - pr.top;
+    const y0 = top + box.height * 0.66, lane = (k, n) => y0 + (k - (n - 1) / 2) * 14, visitorsY = top + box.height * 0.88;
     const stopXOf = (v) => {
       const at = SLOTS.find((sl) => slots[sl.id] && DDOS.cards[slots[sl.id]].stops === v);
-      return at ? leftOf(container.querySelector(`.dd-slot[data-slot="${at.id}"]`)) : serverX;
+      const el = at && container.querySelector(`.dd-slot[data-slot="${at.id}"]`);
+      return el ? leftOf(el) + el.offsetWidth * 0.45 : serverX;   // filtered inside the defence box
     };
     if (reduced()) {
       ctx.globalAlpha = .6; ctx.fillStyle = '#1f9d6b'; ctx.fillRect(startX, visitorsY - 2, serverX - startX, 4);
@@ -107,22 +117,24 @@ function mountPlay(container, run, { save, finish, askSkip, attempt = 1 }) {
     const jammed = missed.includes('udp');
     if (Math.random() < 0.2) {
       const fails = Math.random() < failRate;
-      parts.push({ kind: 'legit', x: startX, y: visitorsY + (Math.random() - .5) * 14, v: 0.16 + Math.random() * 0.06, life: 1, r: 4,
+      parts.push({ kind: 'legit', x: startX, y: visitorsY + (Math.random() - .5) * 6, v: 0.16 + Math.random() * 0.06, life: 1, r: 4,
         end: fails && jammed ? startX + (serverX - startX) * (0.25 + Math.random() * 0.4) : serverX, fails });
     }
     wave.forEach((v, k) => {
-      const n = wave.length > 1 ? 3 : 5;
-      for (let i = 0; i < n; i++) parts.push({ kind: v, x: startX, y: lane(k, wave.length) + (Math.random() - .5) * 18, v: 0.28 + Math.random() * 0.22, life: 1, r: 3 });
+      const n = wave.length > 1 ? 1 : 2;
+      for (let i = 0; i < n; i++) parts.push({ kind: v, x: startX, y: lane(k, wave.length) + (Math.random() - .5) * 8, v: 0.28 + Math.random() * 0.22, life: 1, r: 3 });
     });
     for (const p of parts) {
       const end = p.kind === 'legit' ? p.end : stopXOf(p.kind);
       p.x += p.v * dt;
-      if (p.x >= end) { p.x = end; p.life -= p.kind !== 'legit' ? 0.12 : p.fails ? 0.04 : 0.2; p.hit = true; }
+      if (p.x >= end) { p.x = end; p.life -= p.kind !== 'legit' ? 0.08 : p.fails ? 0.04 : 0.2; p.hit = true; }
       ctx.globalAlpha = Math.max(0, p.life);
       const lost = p.kind === 'legit' && p.fails && p.hit;
       ctx.fillStyle = p.kind !== 'legit' ? COLOURS[p.kind] : lost ? '#f6c9cd' : '#c9f2de';
-      const rad = p.hit && p.kind !== 'legit' ? p.r + (1 - p.life) * 5 : p.r;   // a little burst where it is absorbed
-      ctx.beginPath(); ctx.arc(p.x, p.y, rad, 0, 6.28); ctx.fill();
+      if (p.hit && p.kind !== 'legit') {   // absorbed: a small ring that fades, so a busy defence still reads clearly
+        ctx.strokeStyle = COLOURS[p.kind]; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.arc(p.x, p.y, p.r + (1 - p.life) * 9, 0, 6.28); ctx.stroke();
+      } else { ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 6.28); ctx.fill(); }
       if (p.kind === 'legit') {
         ctx.strokeStyle = lost ? '#c62f3a' : '#1f9d6b'; ctx.lineWidth = 2; ctx.stroke();
         if (lost) { ctx.beginPath(); ctx.moveTo(p.x - 5, p.y - 5); ctx.lineTo(p.x + 5, p.y + 5); ctx.moveTo(p.x + 5, p.y - 5); ctx.lineTo(p.x - 5, p.y + 5); ctx.stroke(); }
