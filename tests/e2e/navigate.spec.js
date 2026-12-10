@@ -111,3 +111,28 @@ test('the game open in two tabs: the older tab picks up the newer progress inste
   expect((await saved(other)).results.find((r) => r.id === 's01')).toMatchObject({ points: 150 });
   expect(await hud(page)).toBe(150);
 });
+
+test('Finish now while Santa flies back to a started part still counts that part', async ({ page }) => {
+  await startAt(page, 0, 'Flyers', { clock: true, reduced: false });   // full motion: the flight takes a few seconds
+  await page.clock.runFor(4000);
+  await waitForStop(page, 's01');
+  await clickHot(page, '[data-hot="p"]');                         // 100 banked in s01
+  await dot(page, 1).click();                                      // fly to s02…
+  await page.clock.runFor(5000);
+  await waitForStop(page, 's02');
+  await dot(page, 0).click();                                      // …and back towards s01
+  await page.locator('#finishNow').click();                        // mid-flight
+  await page.locator('#confirm .yes').click();
+  await page.clock.runFor(5000);
+  await expect(page.locator('#fScore')).toHaveText('100');
+});
+
+test('a second tab of the game doesn\'t end a Firewall rush being played in the first', async ({ page, context }) => {
+  await startAt(page, 5, 'Two Tabs', { clock: true });
+  const other = await context.newPage();
+  await other.goto('/');
+  await other.locator('.mg-intro').waitFor();
+  await playFirewall(page, (p) => p.verdict);
+  await expect(page.locator('.mg-end .mg-score b')).toHaveText('300');
+  await expect(page.locator('.mg-end .mg-note')).toHaveCount(0);   // not "interrupted"
+});

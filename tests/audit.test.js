@@ -47,3 +47,15 @@ test('too fast, another day, or an edited save are flagged for a check', () => {
   assert.ok(auditRun({ ...good, d: NOW - 3 * 86_400_000 }, NOW).suspicious.some((m) => /day|ago/.test(m)));
   assert.ok(auditRun({ ...good, x: 1 }, NOW).suspicious.some((m) => /edited/.test(m)));
 });
+
+test('a stop where the team took a hint and then skipped passes the checks (hints still count)', async () => {
+  const { createState } = await import('../js/state.js');
+  const { decodeScore } = await import('../js/scorecode.js');
+  const mem = new Map(); const store = { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, v), removeItem: (k) => mem.delete(k) };
+  let t = 0; const s = createState(store, () => t); s.register('Hinters');
+  s.recordPart('s01', { points: 0, skipped: true, hints: 1 });   // what a stop reports after hint, then Skip
+  s.recordPart('s02', { points: 150 });
+  t = 600_000;
+  const d = decodeScore(s.finish()).data;
+  assert.deepEqual(auditRun(d, d.d).impossible, []);
+});

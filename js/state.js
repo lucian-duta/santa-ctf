@@ -3,7 +3,7 @@ import { encodeScore } from './scorecode.js';
 import { sha256Hex } from './sha256.js';
 import { ROUTE } from './route.js';
 
-const KEY = 'santa-flight-v2';
+const KEY = 'santa-flight-v3';
 const MAX_ERRORS = 20;
 
 export function safeLocalStorage() {
@@ -49,6 +49,7 @@ export function createState(storage = safeLocalStorage(), now = Date.now) {
   const results = () => state.data.results;
 
   const state = {
+    key: KEY,
     data: load(storage),
 
     register(team) {
@@ -113,9 +114,9 @@ export function createState(storage = safeLocalStorage(), now = Date.now) {
         f: r.filter((x) => isGame(x.id) && !x.skipped && !x.error).length,
         e: state.elapsedSeconds(), d: state.data.finishedAt,
         h: state.hintsUsed(), k: state.skippedCount(), x: state.data.edited ? 1 : 0,
-        // Every part as [points, hints] in route order ([-1, 0] skipped, a third 1 if the part broke, null not reached),
+        // Every part as [points, hints] in route order ([-1, hints] skipped, a third 1 if the part broke, null not reached),
         // for the instructor page's checks.
-        r: ROUTE.map((p) => { const x = r.find((y) => y.id === p.id); return !x ? null : x.skipped ? [-1, 0] : x.error ? [x.points, x.hints || 0, 1] : [x.points, x.hints || 0]; }),
+        r: ROUTE.map((p) => { const x = r.find((y) => y.id === p.id); return !x ? null : x.skipped ? [-1, x.hints || 0] : x.error ? [x.points, x.hints || 0, 1] : [x.points, x.hints || 0]; }),
       });
     },
 

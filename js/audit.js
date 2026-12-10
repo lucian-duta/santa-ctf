@@ -65,7 +65,7 @@ export function auditRun(d, now = Date.now()) {
     reached++;
     if (!Array.isArray(entry) || entry.length < 2 || entry.length > 3) { impossible.push(`${nameOf(part.id)}: unreadable`); return; }
     const [pts, h, broke] = entry;
-    if (pts === -1) { skipped++; return; }
+    if (pts === -1) { skipped++; hints += Number.isInteger(h) && h >= 0 ? h : 0; return; }   // a hint taken before skipping still counts
     if (!possibleScore(part.id, pts, h)) impossible.push(`${nameOf(part.id)}: ${pts} points${h ? ` with ${h} hint${h > 1 ? 's' : ''}` : ''} is not a score that part can give`);
     total += pts; hints += h;
     if (!broke) { solved++; if (part.type === 'game') games++; }   // a part that broke keeps its points but isn't "solved"

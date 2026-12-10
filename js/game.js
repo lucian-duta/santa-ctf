@@ -39,7 +39,7 @@ const banked = () => { try { return current?.run?.banked?.() ?? 0; } catch { ret
 const hintsOf = (run) => { try { return run?.hintsUsed?.() ?? 0; } catch { return 0; } };
 // Points banked in parts the team started and then jumped away from (saved as they went), not counting the part on screen.
 const awayParts = () => Object.entries(state.data.pendings)
-  .filter(([id]) => id !== current?.id && !state.isPartDone(id))
+  .filter(([id]) => !(current?.run && id === current.id) && !state.isPartDone(id))   // while flying to a part it isn't on screen yet: still count it
   .map(([id, snap]) => ({ id, ...(pendingResult(id, snap) ?? { points: 0, hints: 0, skipped: false }) }));
 const awayPoints = () => awayParts().reduce((a, p) => a + (p.skipped ? 0 : p.points), 0);
 
@@ -245,7 +245,17 @@ $('#regForm').addEventListener('submit', (e) => {
 });
 
 // The game open in two tabs: when the other tab saves, take its progress (reload) instead of overwriting it later.
-addEventListener('storage', (e) => { if (e.key === 'santa-flight-v2' && !ending) location.reload(); });
+// Not while this tab is hidden (it reloads when looked at), and never in the middle of a timed mini-game attempt here:
+// reloading would end it, and the ended attempt would then be saved over the other tab's progress, back and forth.
+let stale = false;
+const timedRunning = () => {
+  const run = current?.run;
+  return !!run && ROUTE.find((p) => p.id === current.id)?.type === 'game' && !['intro', 'done', 'skipped'].includes(run.phase) && !run.canResume?.();
+};
+const catchUp = () => { if (stale && !ending && !document.hidden && !timedRunning()) location.reload(); };
+addEventListener('storage', (e) => { if (e.key === state.key && !ending) { stale = true; catchUp(); } });
+document.addEventListener('visibilitychange', catchUp);
+setInterval(catchUp, 1000);   // a timed attempt that has just ended here
 
 $('#finishNow').addEventListener('click', async () => {
   if (await confirmBox('Finish now?', 'Santa will land and you will get your score code. Points from the stop or game you are on are kept. You cannot continue after this.', 'Finish and get code')) finish();

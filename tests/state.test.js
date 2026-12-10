@@ -88,7 +88,7 @@ test('works when localStorage throws', () => {
 });
 
 test('corrupt saved data starts fresh', () => {
-  const st = memStore(); st.setItem('santa-flight-v2', '{not json');
+  const st = memStore(); st.setItem('santa-flight-v3', '{not json');
   assert.equal(createState(st).data.team, null);
 });
 
@@ -145,7 +145,7 @@ test('results are looked up by id, in any order', () => {
 
 test('an older single-pending save is migrated', () => {
   const st = memStore();
-  st.setItem('santa-flight-v2', JSON.stringify({ team: 'A', start: 1, results: [], pending: { id: 's01', snapshot: { w: 1 } }, errors: [], finishedAt: null }));
+  st.setItem('santa-flight-v3', JSON.stringify({ team: 'A', start: 1, results: [], pending: { id: 's01', snapshot: { w: 1 } }, errors: [], finishedAt: null }));
   assert.deepEqual(createState(st).pendingFor('s01'), { w: 1 });
 });
 
@@ -161,9 +161,9 @@ test('the finish code carries every part in route order, and a hand-edited save 
   assert.deepEqual(d.r.slice(0, 3), [[113, 1], [-1, 0], null]);
   assert.equal(d.x, 0);
 
-  const saved = JSON.parse(store.getItem('santa-flight-v2'));
+  const saved = JSON.parse(store.getItem('santa-flight-v3'));
   saved.results[0].points = 150;                                 // a team edits its save in the browser
-  store.setItem('santa-flight-v2', JSON.stringify(saved));
+  store.setItem('santa-flight-v3', JSON.stringify(saved));
   const again = createState(store, () => t);
   assert.equal(decodeScore(again.finish()).data.x, 1);
 });
@@ -177,4 +177,13 @@ test('an ordinary reload is not mistaken for an edit', () => {
   back.recordPart('s02', { points: 120 });
   t = 60_000;
   assert.equal(decodeScore(createState(store, () => t).finish()).data.x, 0);
+});
+
+test('a save from the previous version (no seal) is not loaded, so it can never be flagged as edited', () => {
+  const store = memStore();
+  store.setItem('santa-flight-v2', JSON.stringify({ team: 'Old', start: 1, results: [{ id: 's01', points: 150, skipped: false, hints: 0 }], pendings: {}, current: null, errors: [], finishedAt: null }));
+  const s = createState(store, () => 10);
+  assert.equal(s.data.team, null);
+  assert.equal(s.data.results.length, 0);
+  assert.notEqual(s.key, 'santa-flight-v2');
 });

@@ -29,7 +29,7 @@ const rect = async (page, sel) => {
 // A save that starts the team part-way along the route.
 const seed = (page, index, team = 'Elf Squad') => page.evaluate(({ results, team }) => {
   localStorage.clear();
-  localStorage.setItem('santa-flight-v2', JSON.stringify({ team, start: Date.now() - 754000, results, pendings: {}, current: null, errors: [], finishedAt: null }));
+  localStorage.setItem('santa-flight-v3', JSON.stringify({ team, start: Date.now() - 754000, results, pendings: {}, current: null, errors: [], finishedAt: null }));
 }, { team, results: ROUTE.slice(0, index).map((p) => ({ id: p.id, points: p.max, skipped: false, hints: 0 })) });
 
 async function stillPage() {
@@ -156,7 +156,7 @@ async function clip(name, seconds, setup, act) {
   await page.goto(GAME);
   await page.evaluate(({ results }) => {
     localStorage.clear();
-    localStorage.setItem('santa-flight-v2', JSON.stringify({ team: 'Elf Squad', start: Date.now() - 2290000, results, pendings: {}, current: null, errors: [], finishedAt: null }));
+    localStorage.setItem('santa-flight-v3', JSON.stringify({ team: 'Elf Squad', start: Date.now() - 2290000, results, pendings: {}, current: null, errors: [], finishedAt: null }));
   }, { results: ROUTE.map((p, i) => ({ id: p.id, points: Math.round(p.max * [1, .8, .9, .7, 1][i % 5]), skipped: false, hints: i % 6 === 0 ? 1 : 0 })) });
   await page.reload();
   await page.waitForSelector('#finish:not([hidden])', { timeout: 20000 });
