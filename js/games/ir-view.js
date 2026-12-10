@@ -2,6 +2,10 @@
 // the situation, four choices and the explanation on the right.
 import { createIrRun, IR, MAX_POINTS } from './ir-run.js';
 import { secondClick, runGame, esc } from './common.js';
+import { iconIn } from '../icons.js';
+
+// Servers look like servers on the map; elves' PCs like PCs.
+const HOST_ICON = { gift: 'server', files: 'server', toydb: 'database', dc: 'server' };
 
 const W = 520, H = 400, CX = 260, CY = 190, R = 150;
 const pos = (i, n) => { const a = -Math.PI / 2 + (i * 2 * Math.PI) / n; return [CX + R * Math.cos(a), CY + R * Math.sin(a)]; };
@@ -33,8 +37,8 @@ function mountPlay(container, run, { save, finish, askSkip, attempt = 1 }) {
           <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Network map">
             ${ring.map((h, i) => { const [x, y] = pos(i, ring.length); return `<line class="ir-link" data-link="${h.id}" x1="${CX}" y1="${CY}" x2="${x}" y2="${y}"/>`; }).join('')}
             <g class="ir-switch"><rect x="${CX - 42}" y="${CY - 22}" width="84" height="44" rx="10"/><text x="${CX}" y="${CY + 5}">Switch</text></g>
-            ${ring.map((h, i) => { const [x, y] = pos(i, ring.length); return `<g class="ir-host" data-host="${h.id}" transform="translate(${x} ${y})"><circle class="ir-pulse" r="34"/><circle class="ir-dot" r="26"/><text class="ir-ico" y="6">🖥</text><text class="ir-label" y="48">${esc(h.label)}</text></g>`; }).join('')}
-            <g class="ir-host ir-offline" data-host="backup" transform="translate(${W - 60} ${H - 50})"><circle class="ir-dot" r="24"/><text class="ir-ico" y="6">💾</text><text class="ir-label" y="44">Offline backup</text></g>
+            ${ring.map((h, i) => { const [x, y] = pos(i, ring.length); return `<g class="ir-host" data-host="${h.id}" transform="translate(${x} ${y})"><circle class="ir-pulse" r="34"/><circle class="ir-dot" r="26"/><g class="ir-ico">${iconIn(HOST_ICON[h.id] ?? 'monitor', 24)}</g><text class="ir-label" y="48">${esc(h.label)}</text></g>`; }).join('')}
+            <g class="ir-host ir-offline" data-host="backup" transform="translate(${W - 60} ${H - 50})"><circle class="ir-dot" r="24"/><g class="ir-ico">${iconIn('hard-drive', 22)}</g><text class="ir-label" y="44">Offline backup</text></g>
           </svg>
           <p class="ir-legend"><span class="k inf"></span>Infected <span class="k iso"></span>Isolated <span class="k ok"></span>Clean</p>
         </div>

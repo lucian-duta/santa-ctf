@@ -57,12 +57,14 @@ export async function startAt(page, index, team = 'Test Crew', { reduced = true,
   const { ROUTE } = await import('../../js/route.js');
   if (reduced) await page.emulateMedia({ reducedMotion: 'reduce' });
   if (clock) await page.clock.install();
-  await page.goto('/');
+  // Write the save from a page on the site that runs no game, so a game still running from the previous step
+  // (e.g. DDoS planning, which saves its countdown) can't overwrite it before the reload.
+  await page.goto('/media/intro-poster.jpg');
   await page.evaluate(({ results, team }) => {
     localStorage.clear();
     localStorage.setItem('santa-flight-v2', JSON.stringify({ team, start: Date.now(), results, pendings: {}, current: null, errors: [], finishedAt: null }));
   }, { team, results: ROUTE.slice(0, index).map((p) => ({ id: p.id, points: 0, skipped: false, hints: 0 })) });
-  await page.reload();
+  await page.goto('/');
 }
 
 // s14: place the given cards in order (click card, click slot), then submit.

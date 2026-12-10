@@ -2,7 +2,9 @@
 import { createRulesRun } from './rules-run.js';
 import { pickPlace, esc, reduced, once } from '../games/common.js';
 
-const icon = (action) => (action === 'allow' ? '✓' : '⛔');
+import { icon as svg } from '../icons.js';
+
+const actionIcon = (action) => (action === 'allow' ? svg('check', 'ico-ok') : svg('ban', 'ico-bad'));
 
 export function renderRules(container, stop, opts = {}) {
   const { snapshot = null, scored = true, index = null, total = null, label = null, onEvent, onDone, confirm } = opts;
@@ -14,7 +16,7 @@ export function renderRules(container, stop, opts = {}) {
       <div class="stop-art"><div class="rb">
         <section class="rb-tray" aria-label="Rule cards"><h4>Rule cards</h4><div class="rb-cards"></div></section>
         <section class="rb-list" aria-label="Your firewall rules"><h4>Your rules (checked top to bottom)</h4><ol class="rb-slots"></ol>
-          <p class="rb-default">${icon('block')} (default) Block everything else</p></section>
+          <p class="rb-default">${actionIcon('block')} (default) Block everything else</p></section>
         <section class="rb-results" aria-live="polite"></section>
       </div></div>
       <aside class="stop-panel">
@@ -45,14 +47,14 @@ export function renderRules(container, stop, opts = {}) {
     const list = run.list(), open = run.phase === 'build';
     $('.rb-cards').innerHTML = Object.entries(stop.cards).map(([id, c]) => {
       const used = list.includes(id);
-      return `<button type="button" class="rb-card ${c.action}${used ? ' used' : ''}" data-card="${id}" aria-disabled="${used || !open}">${icon(c.action)} ${esc(c.label)}</button>`;
+      return `<button type="button" class="rb-card ${c.action}${used ? ' used' : ''}" data-card="${id}" aria-disabled="${used || !open}">${actionIcon(c.action)} ${esc(c.label)}</button>`;
     }).join('');
     $('.rb-slots').innerHTML = [0, 1, 2].map((i) => {
       const id = list[i];
       if (!id) return `<li class="rb-slot empty" data-slot="${i}"${open ? ' tabindex="0"' : ''}><span>${open ? `Rule ${i + 1}: drop a card here` : `Rule ${i + 1}: (empty)`}</span></li>`;
       const c = stop.cards[id];
-      return `<li class="rb-slot ${c.action}" data-slot="${i}"${open ? ' tabindex="0"' : ''}><span>${icon(c.action)} ${esc(c.label)}</span>
-        ${open ? `<span class="rb-tools"><button type="button" class="btn-small" data-up="${i}" aria-label="Move up"${i === 0 ? ' disabled' : ''}>↑</button><button type="button" class="btn-small" data-down="${i}" aria-label="Move down"${i === list.length - 1 ? ' disabled' : ''}>↓</button><button type="button" class="btn-small" data-rm="${i}" aria-label="Remove">✕</button></span>` : ''}</li>`;
+      return `<li class="rb-slot ${c.action}" data-slot="${i}"${open ? ' tabindex="0"' : ''}><span>${actionIcon(c.action)} ${esc(c.label)}</span>
+        ${open ? `<span class="rb-tools"><button type="button" class="btn-small" data-up="${i}" aria-label="Move up"${i === 0 ? ' disabled' : ''}>${svg('arrow-up')}</button><button type="button" class="btn-small" data-down="${i}" aria-label="Move down"${i === list.length - 1 ? ' disabled' : ''}>${svg('arrow-down')}</button><button type="button" class="btn-small" data-rm="${i}" aria-label="Remove">${svg('x')}</button></span>` : ''}</li>`;
     }).join('');
     const left = run.testsLeft();
     $('.rb-test').textContent = left === 3 ? 'Test (free)' : left ? `Test (−50, ${left} left)` : 'No tests left';
@@ -66,7 +68,7 @@ export function renderRules(container, stop, opts = {}) {
     const res = lastTest ?? (run.phase === 'done' ? { results: run.lastResults() } : null);
     const word = (a) => (a === 'allow' ? 'Allowed' : 'Blocked');
     $('.rb-results').innerHTML = `<h4>${run.phase === 'done' ? 'Final check' : res ? 'Test results' : 'The 4 test connections'}</h4><table class="sc-table sc-small"><tr><th>Connection to port 22 from</th><th>Your rules</th><th>Should be</th></tr>${
-      (res ? res.results : stop.hosts).map((r) => `<tr class="${!res ? '' : r.got === r.expected ? 'ok' : 'bad'}"><td>${esc(r.label)} <span class="sc-mono">${r.ip}</span></td><td>${res ? `${word(r.got)} ${r.got === r.expected ? '✓' : '✗'}` : '? (test to see)'}</td><td>${word(r.expected)}</td></tr>`).join('')}</table>`;
+      (res ? res.results : stop.hosts).map((r) => `<tr class="${!res ? '' : r.got === r.expected ? 'ok' : 'bad'}"><td>${esc(r.label)} <span class="sc-mono">${r.ip}</span></td><td>${res ? `${word(r.got)} ${r.got === r.expected ? svg('check') : svg('x')}` : '? (test to see)'}</td><td>${word(r.expected)}</td></tr>`).join('')}</table>`;
     if (run.phase === 'done') $('.stop-learn').hidden = false;
   }
 

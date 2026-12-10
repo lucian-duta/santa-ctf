@@ -8,6 +8,13 @@ import { centre, Cursor, Highlight, pad, Pop, rectOf, Shot, type Rect } from '..
 import { Sky } from '../parts/Sky';
 import { Chip, Line, Panel } from '../parts/Text';
 import { C } from '../theme';
+import { ICON_PATHS } from '../icons';
+
+// A Lucide icon (the same set the game uses), sized and coloured by the surrounding text.
+const Icon: React.FC<{ name: string }> = ({ name }) => (
+  <svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"
+    style={{ verticalAlign: '-0.12em', marginRight: 6 }} aria-hidden dangerouslySetInnerHTML={{ __html: ICON_PATHS[name] }} />
+);
 
 type SceneProps = { d: number };
 const at = (d: number) => (p: number) => Math.round(p * d);
@@ -55,9 +62,9 @@ export const Mission: React.FC<SceneProps> = ({ d }) => {
         <Line at={t(0.05)} until={t(0.6)} size={120} serif color={C.snow}>the Krampus Collective</Line>
         <Line at={t(0.1)} until={t(0.6)} size={52}>has been probing every North Pole system:</Line>
         <div style={{ display: 'flex', gap: 22, marginTop: 20 }}>
-          {[['🛠️', 'The workshop network', 0.2], ['✉️', "Santa's inbox", 0.29], ['🛷', 'The sleigh servers', 0.38]].map(([icon, label, p]) => (
+          {[['wrench', 'The workshop network', 0.2], ['mail', "Santa's inbox", 0.29], ['server', 'The sleigh servers', 0.38]].map(([icon, label, p]) => (
             <Line key={label as string} at={t(p as number)} until={t(0.6)} size={40} style={{ background: 'rgba(244,248,251,.1)', border: '2px solid rgba(244,248,251,.25)', borderRadius: 18, padding: '18px 26px' }}>
-              {icon} {label}
+              <Icon name={icon as string} /> {label}
             </Line>
           ))}
         </div>

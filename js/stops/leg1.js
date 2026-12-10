@@ -1,4 +1,5 @@
 // Leg 1: Leaving the North Pole. Warm-up stops from v1: one problem each, and the prompt says where to look.
+import { icon } from '../icons.js';
 import { stop, win, hot, D } from './art.js';
 
 const P = hot('p');
@@ -105,7 +106,7 @@ export const PRACTICE = stop({
   art: win('weather.northpole.np', `
     <div class="sc-popup">
       <div class="sc-popup-head" ${D}>Congratulations, Santa!</div>
-      <div class="sc-popup-deer" ${D}>🦌⚡</div>
+      <div class="sc-popup-deer" ${D}>${icon('gift')}${icon('zap')}</div>
       <p>Your reindeer qualify for a <b>FREE turbo upgrade</b>. Offer ends in <span ${D}>00:59</span>.</p>
       <div class="sc-btn sc-btn-big" ${P}>Download reindeer-turbo.exe</div>
     </div>`),

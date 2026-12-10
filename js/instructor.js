@@ -8,6 +8,7 @@ import { renderStop } from './stop-view.js';
 const PARTS = ROUTE.map((p) => ({ ...p, ...(p.type === 'stop' ? STOPS[p.id] : GAME_INFO[p.id]) }));
 import { extractCodes, incompleteCodes, rankCodes } from './leaderboard.js';
 import { MAX_SCORE } from './scoring.js';
+import { icon } from './icons.js';
 
 export function escapeHtml(s) {
   return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -157,10 +158,10 @@ async function boot() {
     const name = (r) => escapeHtml(String(r.t).trim() || '(no name)');
     const shared = ranked.filter((r) => r.sameName).length, flagged = ranked.filter((r) => r.flags?.length);
     $('#board').innerHTML = ranked.length
-      ? `<p class="lb-sum">${ranked.length} team${ranked.length > 1 ? 's' : ''} ranked${rejected.length ? `, ${rejected.length} code${rejected.length > 1 ? 's' : ''} not counted` : ''}${shared ? `. <b>${shared} rows share a team name</b> (marked ⚑): two teams picked the same name, or one team started over. Ask them.` : ''}</p>
+      ? `<p class="lb-sum">${ranked.length} team${ranked.length > 1 ? 's' : ''} ranked${rejected.length ? `, ${rejected.length} code${rejected.length > 1 ? 's' : ''} not counted` : ''}${shared ? `. <b>${shared} rows share a team name</b> (marked ${icon('flag')}): two teams picked the same name, or one team started over. Ask them.` : ''}</p>
         <table class="lb"><thead><tr><th>Rank</th><th>Team</th><th>Score</th><th>Solved</th><th>Hints</th><th>Skipped</th><th>Time</th></tr></thead><tbody>${
-          ranked.map((r) => `<tr${r.flags?.length ? ' class="lb-check"' : ''}><td>${r.rank}</td><td>${name(r)}${r.sameName ? ' <span class="lb-flag" title="Another code has the same team name">⚑</span>' : ''}${r.flags?.length ? ` <span class="lb-warn" title="${escapeHtml(r.flags.join('; '))}">⚠ check</span>` : ''}</td><td><b>${r.p.toLocaleString('en-GB')}</b> / ${MAX_SCORE.toLocaleString('en-GB')}</td><td>${r.s} of ${ROUTE.length}</td><td>${r.h}</td><td>${r.k}</td><td>${fmt(r.e)}</td></tr>`).join('')
-        }</tbody></table>${flagged.length ? `<div class="lb-checks"><h3>⚠ Worth a look before you announce</h3><ul>${flagged.map((r) => `<li><b>${name(r)}</b>: ${r.flags.map(escapeHtml).join('; ')}</li>`).join('')}</ul><p>Ask the team to show you their finish screen, or compare with their table.</p></div>` : ''}`
+          ranked.map((r) => `<tr${r.flags?.length ? ' class="lb-check"' : ''}><td>${r.rank}</td><td>${name(r)}${r.sameName ? ` <span class="lb-flag" title="Another code has the same team name">${icon('flag')}</span>` : ''}${r.flags?.length ? ` <span class="lb-warn" title="${escapeHtml(r.flags.join('; '))}">${icon('triangle-alert')} check</span>` : ''}</td><td><b>${r.p.toLocaleString('en-GB')}</b> / ${MAX_SCORE.toLocaleString('en-GB')}</td><td>${r.s} of ${ROUTE.length}</td><td>${r.h}</td><td>${r.k}</td><td>${fmt(r.e)}</td></tr>`).join('')
+        }</tbody></table>${flagged.length ? `<div class="lb-checks"><h3>${icon('triangle-alert')} Worth a look before you announce</h3><ul>${flagged.map((r) => `<li><b>${name(r)}</b>: ${r.flags.map(escapeHtml).join('; ')}</li>`).join('')}</ul><p>Ask the team to show you their finish screen, or compare with their table.</p></div>` : ''}`
       : '<p class="empty">No valid score codes found. Paste the codes teams sent you, then click Rank teams.</p>';
     $('#rejected').innerHTML = rejected.length
       ? `<h3>Not counted</h3><ul>${rejected.map((r) => `<li>${r.data ? escapeHtml(r.data.t) + ': ' : ''}${reasons[r.reason] ?? 'not a complete score code'}${r.details?.length ? ` (${r.details.map(escapeHtml).join('; ')})` : ''}<br><code>${escapeHtml(r.code.slice(0, 48))}…</code></li>`).join('')}</ul>`

@@ -15,8 +15,10 @@ export const Line: React.FC<{ at: number; until?: number; size?: number; serif?:
     const frame = useCurrentFrame();
     const e = enter(frame, at);
     const out = interpolate(frame, [until, until + 10], [1, 0], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
-    if (frame < at - 1 || out <= 0) return null;
-    return <div style={{ font: `${weight} ${size}px/1.15 ${serif ? SERIF : SANS}`, color, letterSpacing: serif ? '-0.015em' : 0, ...style, opacity: e.opacity * out, translate: e.translate }}>{children}</div>;
+    // Always takes its place in the layout (hidden until it enters), so lines that appear later never push
+    // the ones already on screen: panels are centred and some titles are anchored to the bottom.
+    const hidden = frame < at - 1 || out <= 0;
+    return <div aria-hidden={hidden} style={{ font: `${weight} ${size}px/1.15 ${serif ? SERIF : SANS}`, color, letterSpacing: serif ? '-0.015em' : 0, ...style, opacity: hidden ? 0 : e.opacity * out, translate: e.translate, visibility: hidden ? 'hidden' : 'visible' }}>{children}</div>;
   };
 
 // A dark glass panel on the right of the frame, for captions next to the footage.
@@ -28,9 +30,9 @@ export const Panel: React.FC<{ children: React.ReactNode; left?: number; width?:
 export const Chip: React.FC<{ at: number; label: string; value: string; color?: string }> = ({ at, label, value, color = C.gold }) => {
   const frame = useCurrentFrame();
   const e = enter(frame, at);
-  if (frame < at - 1) return null;
+  const hidden = frame < at - 1;   // keeps its place in the layout before it enters (see Line)
   return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 20, ...e }}>
+    <div style={{ display: 'flex', alignItems: 'center', gap: 20, ...e, visibility: hidden ? 'hidden' : 'visible' }}>
       <span style={{ minWidth: 130, textAlign: 'center', font: `800 44px ${SANS}`, color: C.ink, background: color, borderRadius: 14, padding: '6px 14px' }}>{value}</span>
       <span style={{ font: `600 36px/1.2 ${SANS}`, color: C.snow }}>{label}</span>
     </div>

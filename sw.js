@@ -11,6 +11,7 @@ const PRECACHE = [
   './media/intro-poster.jpg',
   './js/audit.js',
   './js/game.js',
+  './js/icons.js',
   './js/instructor.js',
   './js/leaderboard.js',
   './js/panels.js',

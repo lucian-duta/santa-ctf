@@ -1,6 +1,7 @@
 // Mini-game 1 view: rule sheet on the left, a lane where packets slide toward the firewall, Allow / Block below.
 import { createFirewallRun, FIREWALL, MAX_POINTS } from './firewall-run.js';
 import { runGame, esc, reduced, once, secondClick } from './common.js';
+import { icon } from '../icons.js';
 
 const label = (p) => `<b>${p.proto} ${p.port}</b><span>${p.src} → ${p.dst}</span>`;
 const ruleSheet = () => `<aside class="fw-rules"><h4>Rule sheet (first match wins)</h4><ol>${FIREWALL.rules.map((r) => `<li class="${r.action}">${esc(r.text)}</li>`).join('')}</ol></aside>`;
@@ -32,8 +33,8 @@ function mountPlay(container, run, { save, finish, askSkip, attempt = 1 }) {
         <div class="fw-lane" aria-live="polite"><div class="fw-net">Workshop network</div><div class="fw-wall" aria-hidden="true"></div><div class="fw-packets"></div></div>
       </div>
       <div class="fw-controls">
-        <button class="btn fw-allow" type="button">✓ Allow <kbd>A</kbd></button>
-        <button class="btn fw-block" type="button">⛔ Block <kbd>B</kbd></button>
+        <button class="btn fw-allow" type="button">${icon('check')} Allow <kbd>A</kbd></button>
+        <button class="btn fw-block" type="button">${icon('ban')} Block <kbd>B</kbd></button>
         <span class="fw-note">Your decision applies to the highlighted packet.</span>
       </div>
     </div>`;

@@ -1,6 +1,7 @@
 // Mini-game 2 view: traffic monitor, the network path (Internet → 3 slots → server), a card tray, and animated attack traffic.
 import { createDdosRun, DDOS, SLOTS, MAX_POINTS } from './ddos-run.js';
 import { runGame, pickPlace, esc, reduced } from './common.js';
+import { icon } from '../icons.js';
 
 const COLOURS = { udp: '#3fa7ff', syn: '#ffb020', http: '#c46bff', slow: '#ff5a5f' };
 const NAMES = { udp: 'UDP amplification', syn: 'SYN flood', http: 'HTTP flood', slow: 'slow connections (Slowloris)' };
@@ -63,7 +64,7 @@ function mountPlay(container, run, { save, finish, askSkip, attempt = 1 }) {
       requestAnimationFrame(moreCue);
       for (const sl of SLOTS) {
         const card = slots[sl.id], el = container.querySelector(`.dd-slot[data-slot="${sl.id}"] .dd-slot-card`);
-        el.innerHTML = card ? `<span>${esc(DDOS.cards[card].label)}</span>${plan ? `<button type="button" class="btn-small dd-rm" data-rm="${sl.id}" aria-label="Remove">✕</button>` : ''}` : '<span class="dd-empty">Empty</span>';
+        el.innerHTML = card ? `<span>${esc(DDOS.cards[card].label)}</span>${plan ? `<button type="button" class="btn-small dd-rm" data-rm="${sl.id}" aria-label="Remove">${icon('x')}</button>` : ''}` : '<span class="dd-empty">Empty</span>';
         el.parentElement.classList.toggle('filled', !!card);
       }
       for (const b of container.querySelectorAll('.dd-card')) {
@@ -86,7 +87,10 @@ function mountPlay(container, run, { save, finish, askSkip, attempt = 1 }) {
       const el = container.querySelector(`.dd-slot[data-slot="${sl.id}"]`), card = slots[sl.id];
       const v = card && active.find((x) => DDOS.cards[card].stops === x);
       el.classList.toggle('blocking', !!v);
-      if (v) el.dataset.blocking = `✓ Dropping ${NAMES[v]}`; else delete el.dataset.blocking;
+      let badge = el.querySelector('.dd-badge');
+      if (v && !badge) { badge = document.createElement('span'); badge.className = 'dd-badge'; el.appendChild(badge); }
+      if (v && badge.dataset.v !== v) { badge.dataset.v = v; badge.innerHTML = `${icon('shield-check')} Dropping ${esc(NAMES[v])}`; }
+      if (!v) badge?.remove();
     }
   }
 

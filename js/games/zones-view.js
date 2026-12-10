@@ -1,6 +1,7 @@
 // Mini-game 3 view: a device tray above five zone panels (part 1), then allow/deny switches for six zone pairs (part 2).
 import { createZonesRun, ZONES, MAX_POINTS } from './zones-run.js';
 import { runGame, pickPlace, esc } from './common.js';
+import { icon } from '../icons.js';
 
 export function playZones(container, { snapshot, confirm, onEvent, onDone }) {
   return runGame(container, {
@@ -10,7 +11,7 @@ export function playZones(container, { snapshot, confirm, onEvent, onDone }) {
       <ul><li><b>Part 1:</b> drag each of the 10 devices into the right zone, then click <b>Check</b>. Right first time: +25 each. Wrong ones are flagged and you get one more go at them (+10 each).</li>
       <li><b>Part 2:</b> decide whether each of 6 connections should be allowed or denied: +25 each.</li></ul>`,
     endTitle: (r) => (r.banked() === MAX_POINTS ? 'Perfectly segmented' : 'Network segmented'),
-    endLines: () => ZONES.devices.map((d) => `${d.icon} ${esc(d.label)}: <b>${esc(ZONES.zones.find((z) => z.id === d.zone).label)}</b>`).concat(ZONES.flows.map((f) => `${esc(f.from)} → ${esc(f.to)}: <b>${f.allow ? 'allow' : 'deny'}</b>. ${esc(f.why)}`)),
+    endLines: () => ZONES.devices.map((d) => `${icon(d.icon)} ${esc(d.label)}: <b>${esc(ZONES.zones.find((z) => z.id === d.zone).label)}</b>`).concat(ZONES.flows.map((f) => `${esc(f.from)} → ${esc(f.to)}: <b>${f.allow ? 'allow' : 'deny'}</b>. ${esc(f.why)}`)),
     mountPlay, spoilers: true, resumable: () => true,   // nothing timed: a reload carries on
   });
 }
@@ -34,7 +35,7 @@ function mountPlay(container, run, { save, finish, askSkip, attempt = 1 }) {
     const flagged = run.flaggedIds().includes(d.id);
     const locked = run.flaggedIds().length > 0 && !flagged;
     return `<button type="button" class="zn-dev${flagged ? ' flagged' : ''}${locked ? ' locked' : ''}" data-dev="${d.id}" aria-disabled="${locked}">
-      <span class="zn-ico" aria-hidden="true">${d.icon}</span>${esc(d.label)}${locked ? ' ✓' : ''}</button>`;
+      <span class="zn-ico">${icon(d.icon)}</span>${esc(d.label)}${locked ? ` ${icon('check', 'ico-ok')}` : ''}</button>`;
   };
 
   function draw() {
