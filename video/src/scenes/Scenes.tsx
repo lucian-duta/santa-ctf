@@ -96,7 +96,7 @@ export const GettingStarted: React.FC<SceneProps> = ({ d }) => {
 // 4. How a stop works: the phishing email, from a wrong click to the "why it matters" card.
 export const HowAStopWorks: React.FC<SceneProps> = ({ d }) => {
   const t = at(d);
-  const subject = rectOf('s01', 'subject'), sender = rectOf('s01', 'sender');
+  const subject = rectOf('s01', 'to'), sender = rectOf('s01', 'sender');   // the wrong click is on the To: line
   const right = rectOf('s01-found', 'right'), fix = rectOf('s01-found', 'fix'), learn = rectOf('s01-learn', 'learn');
   const wrong = t(0.17), found = t(0.36), fixed = t(0.6);
   return (
@@ -105,8 +105,8 @@ export const HowAStopWorks: React.FC<SceneProps> = ({ d }) => {
       <Shot shots={[[0, 's01'], [wrong + 2, 's01-wrong'], [found + 2, 's01-found'], [fixed + 2, 's01-learn']]} box={LEFT}
         cams={[[0, BLEED], [t(0.08), pad(union(subject, sender), 260)], [t(0.42), pad(union(sender, fix), 120)], [t(0.66), pad(union(fix, learn), 60)]]}>
         <Cursor keys={[[t(0.1), ...centre(subject)], [wrong, ...centre(subject), true], [t(0.3), ...centre(sender)], [found, ...centre(sender), true], [t(0.52), ...centre(right)], [fixed, ...centre(right), true]]} />
-        <Pop at={wrong + 2} x={centre(subject)[0]} y={subject[1] - 20} text="−" bad />
-        <Pop at={found + 2} x={centre(sender)[0]} y={sender[1] - 20} text="+70" />
+        <Pop at={wrong + 2} x={subject[0] + subject[2] - 40} y={subject[1] + subject[3] / 2 - 18} text="−30" bad />
+        <Pop at={found + 2} x={sender[0] + sender[2] - 40} y={sender[1] + sender[3] / 2 - 18} text="+70" />
         <Pop at={fixed + 2} x={centre(right)[0]} y={right[1] - 20} text="+50" />
         <Highlight rect={learn} from={t(0.7)} label="Why it matters" />
       </Shot>
@@ -233,7 +233,7 @@ export const RuleBuilder: React.FC<SceneProps> = ({ d }) => {
 };
 
 // 9. The four mini-games, in quick cuts of real play, then retries.
-const STAGE: Rect = [340, 232, 1240, 680];   // where a mini-game sits in a 1920×1080 recording
+const STAGE: Rect = [220, 154, 1480, 820];   // where a mini-game sits in a 1920×1080 recording (the game enlarges it at 1080p)
 const GameCard: React.FC<{ n: number; name: string; line: string; from: number }> = ({ n, name, line, from }) => (
   <Panel left={1290} width={570}>
     <Kicker at={from}>Mini-game {n} of 4</Kicker>

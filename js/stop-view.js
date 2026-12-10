@@ -60,8 +60,9 @@ export function renderStop(container, stop, opts = {}) {
     const p = document.createElement('div');
     p.className = 'pop' + (bad ? ' bad' : '');
     p.textContent = text;
-    p.style.left = `${r.left - a.left + art.scrollLeft + r.width / 2}px`;
-    p.style.top = `${r.top - a.top + art.scrollTop - 26}px`;   // above it, so the text just found stays readable
+    // At the right-hand end of what was clicked (rows have empty space there), so no text is covered.
+    p.style.left = `${Math.min(r.right - a.left + art.scrollLeft - 34, art.scrollWidth - 50)}px`;
+    p.style.top = `${r.top - a.top + art.scrollTop + r.height / 2 - 14}px`;
     art.appendChild(p);
     setTimeout(() => p.remove(), 1200);
   }

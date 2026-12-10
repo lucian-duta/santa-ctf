@@ -39,6 +39,7 @@ async function stillPage() {
 
 async function still(page, name, targets = {}) {
   await page.waitForTimeout(350);
+  await page.addStyleTag({ content: '.pop { display: none !important; }' });   // the video animates its own pops
   const file = `${name}.png`;
   await page.screenshot({ path: path.join(OUT, file) });
   const rects = {};
@@ -75,13 +76,13 @@ async function clip(name, seconds, setup, act) {
 
   await page.click('#regForm button');
   await page.waitForSelector('.stop .stop-art');
-  await still(page, 's01', { subject: '.sc-mail-subj', sender: '.sc-mail-from', hud: '#hudScore', route: '#route', prompt: '.stop-prompt' });
-  await page.click('.sc-mail-subj');
-  await still(page, 's01-wrong', { subject: '.sc-mail-subj', status: '.stop-status' });
+  await still(page, 's01', { to: '.sc-mail-to', sender: '.sc-mail-from', hud: '#hudScore', route: '#route', prompt: '.stop-prompt' });
+  await page.click('.sc-mail-to');
+  await still(page, 's01-wrong', { to: '.sc-mail-to', status: '.stop-status' });
   await page.click('.sc-mail-from');
   await page.waitForTimeout(400);
-  await still(page, 's01-found', { sender: '.sc-mail-from', fix: '.stop-fix', right: '.stop-fix .opt[data-i="2"]', hud: '#hudScore' });
-  await page.click('.stop-fix .opt[data-i="2"]');
+  await still(page, 's01-found', { sender: '.sc-mail-from', fix: '.stop-fix', right: '.stop-fix .opt[data-i="1"]', hud: '#hudScore' });
+  await page.click('.stop-fix .opt[data-i="1"]');
   await still(page, 's01-learn', { learn: '.stop-learn', next: '.stop-learn .next', hud: '#hudScore' });
   await page.click('.stop-learn .next');
 
@@ -124,7 +125,7 @@ async function clip(name, seconds, setup, act) {
 {
   const { ctx, page } = await stillPage();
   await page.goto(GAME); await seed(page, 17); await page.reload();
-  await page.waitForSelector('.mg-intro'); await page.click('.mg-start');
+  await page.waitForSelector('.mg-intro'); await page.click('.mg-start', { timeout: 30000 });
   const { ZONES } = await import('../../js/games/zones-run.js');
   for (const d of ZONES.devices.slice(0, 7)) { await page.click(`.zn-tray [data-dev="${d.id}"]`); await page.click(`.zn-zone[data-zone="${d.zone}"]`); }
   await still(page, 'zones', { tray: '.zn-tray', zones: '.zn-zones' });
@@ -133,7 +134,7 @@ async function clip(name, seconds, setup, act) {
 {
   const { ctx, page } = await stillPage();
   await page.goto(GAME); await seed(page, 18); await page.reload();
-  await page.waitForSelector('.mg-intro'); await page.click('.mg-start');
+  await page.waitForSelector('.mg-intro'); await page.click('.mg-start', { timeout: 30000 });
   await page.click('.ir-opt[data-card="pay"]');
   await still(page, 'ir-wrong', { map: '.ir-map', result: '.ir-result' });
   await page.click('.ir-next'); await page.click('.ir-opt[data-card="isolate"]');
@@ -145,7 +146,7 @@ async function clip(name, seconds, setup, act) {
   await page.goto(GAME); await seed(page, 11); await page.reload();
   await page.waitForSelector('.mg-intro');
   await still(page, 'ddos-intro', { start: '.mg-start' });
-  await page.click('.mg-start');
+  await page.click('.mg-start', { timeout: 30000 });
   await page.click('.dd-card[data-card="scrub"]'); await page.click('.dd-slot[data-slot="edge"]');
   await still(page, 'ddos-plan', { monitor: '.dd-monitor', edge: '.dd-slot[data-slot="edge"]', tray: '.dd-tray', go: '.dd-go' });
   await ctx.close();
@@ -165,6 +166,8 @@ async function clip(name, seconds, setup, act) {
 {
   const { ctx, page } = await stillPage();
   await page.goto(new URL('instructor.html', GAME).href);
+  await page.fill('#pinInput', process.env.INSTRUCTOR_PIN ?? ''); await page.click('#pinGate button');
+  await page.waitForSelector('.itabs');
   await page.waitForTimeout(1200);
   for (let i = 0; i < 4; i++) await page.keyboard.press('ArrowRight');
   await page.waitForTimeout(800);
@@ -181,7 +184,7 @@ await clip('takeoff', 9, async (page) => {
 
 await clip('firewall', 14, async (page) => {
   await page.goto(GAME); await seed(page, 5); await page.reload();
-  await page.waitForSelector('.mg-intro', { timeout: 20000 }); await page.click('.mg-start');
+  await page.waitForSelector('.mg-intro', { timeout: 20000 }); await page.click('.mg-start', { timeout: 30000 });
   await page.waitForTimeout(2500);
 }, async (page) => {
   const t0 = Date.now();
@@ -198,13 +201,13 @@ await clip('firewall', 14, async (page) => {
 
 await clip('ddos', 10, async (page) => {
   await page.goto(GAME); await seed(page, 11); await page.reload();
-  await page.waitForSelector('.mg-intro', { timeout: 20000 }); await page.click('.mg-start');
-  await page.click('.dd-card[data-card="syn"]'); await page.click('.dd-slot[data-slot="proxy"]');
+  await page.waitForSelector('.mg-intro', { timeout: 20000 }); await page.click('.mg-start', { timeout: 30000 });
+  await page.click('.dd-card[data-card="scrub"]'); await page.click('.dd-slot[data-slot="edge"]');
 }, async (page) => { await page.waitForTimeout(800); await page.click('.dd-go'); });
 
 await clip('ir', 9, async (page) => {
   await page.goto(GAME); await seed(page, 18); await page.reload();
-  await page.waitForSelector('.mg-intro', { timeout: 20000 }); await page.click('.mg-start');
+  await page.waitForSelector('.mg-intro', { timeout: 20000 }); await page.click('.mg-start', { timeout: 30000 });
 }, async (page) => {
   await page.waitForTimeout(1200); await page.click('.ir-opt[data-card="pay"]');
   await page.waitForTimeout(2600); await page.click('.ir-next');
