@@ -138,7 +138,7 @@ export const Hints: React.FC<SceneProps> = ({ d }) => {
   return (
     <AbsoluteFill>
       <Sky />
-      <Shot shots={[[0, 's02-hint']]} box={LEFT} cams={[[0, BLEED], [t(0.12), [280, 160, 1360, 765]]]}>
+      <Shot shots={[[0, 's02-hint']]} box={LEFT} cams={[[0, BLEED], [t(0.12), [210, 144, 1500, 840]]]}>
         <Highlight rect={text} from={t(0.15)} to={t(0.5)} />
         <Highlight rect={hint} from={t(0.2)} to={t(0.5)} label="−25% of this stop" />
         <Highlight rect={skip} from={t(0.55)} color={C.red} label="0 points, no way back" />
